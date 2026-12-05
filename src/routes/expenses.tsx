@@ -17,6 +17,8 @@ export const Route = createFileRoute("/expenses")({
       { name: "description", content: "تقسيط، التزامات شهرية، ادخار، ورغبات الشراء في مكان واحد." },
       { property: "og:title", content: "خزنة مصاريفي" },
       { property: "og:description", content: "نظّمي أموالك: تقسيط، التزامات، ادخار، ورغبات." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: ExpensesPage,
@@ -36,83 +38,58 @@ function ExpensesPage() {
   const [showForm, setShowForm] = useState(false);
   const [mode, setMode] = useState<"spend" | "plan">("spend");
 
-  const installments = s.urgent.filter((x) => x.installment && x.installment.monthsTotal > 0);
   const commitments = s.urgent.filter((x) => !x.installment || x.installment.monthsTotal === 0);
-
-  const installmentMonthly = installments.reduce((a, b) => a + b.amount, 0);
-  const commitmentsTotal = commitments.reduce((a, b) => a + b.amount, 0);
-  const commitmentsUnpaid = commitments.filter((x) => !x.paid).reduce((a, b) => a + b.amount, 0);
-  const wishlistTotal = s.postponable.reduce((a, b) => a + b.amount, 0);
-
-  const dailyTotal = s.dailyExpenses.reduce((a, b) => a + b.amount, 0);
   const dailyMistakes = s.dailyExpenses.filter((d) => d.mistake).reduce((a, b) => a + b.amount, 0);
-
   const alinmaPaid = s.alinmaSavings.payments.reduce((a, b) => a + b.amount, 0);
   const alinmaLeft = Math.max(0, s.alinmaSavings.total - alinmaPaid);
 
   const allPaidCommit = commitments.length > 0 && commitments.every((x) => x.paid);
   const encourage =
     allPaidCommit && alinmaLeft === 0 && s.alinmaSavings.total > 0
-      ? "خرافي! سددتِ كل شيء 🎊 استمري بهذا الالتزام"
+      ? "سددتِ كل التزاماتك، استمري على هذا التقدم."
       : allPaidCommit
-        ? "أحسنتِ! التزاماتك الشهرية كلها مدفوعة ✅"
+        ? "التزاماتك الشهرية كلها مدفوعة."
         : dailyMistakes > 0
-          ? "خذي نفس عميق 💗 وحاولي تقللين المصاريف الغلط بكرة"
-          : "خطوة خطوة، ميزانيتك في تحسّن مستمر ✨";
+          ? "خطوة صغيرة اليوم تساعدك تقللين الصرف غير المخطط."
+          : "خطوة خطوة، ميزانيتك تتحسن.";
 
-  const tabs: { key: Tab; label: string; count: number; hint: string }[] = [
-    { key: "installment", label: "تقسيط", count: installments.length, hint: `${formatSAR(installmentMonthly)}/شهر` },
-    { key: "commitments", label: "التزامات شهرية", count: commitments.length, hint: formatSAR(commitmentsUnpaid) },
-    { key: "daily", label: "صرف طارئ", count: s.dailyExpenses.length, hint: formatSAR(dailyTotal) },
-    { key: "wishlist", label: "أشياء أبغي اشتريها", count: s.postponable.length, hint: formatSAR(wishlistTotal) },
-    { key: "alinma", label: "ادخار الإنماء", count: s.alinmaSavings.payments.length, hint: formatSAR(alinmaLeft) },
+  const tabs: { key: Tab; label: string }[] = [
+    { key: "installment", label: "تقسيط" },
+    { key: "commitments", label: "التزامات" },
+    { key: "daily", label: "صرف طارئ" },
+    { key: "wishlist", label: "رغباتي" },
+    { key: "alinma", label: "الإنماء" },
   ];
 
   const addLabel: Record<Tab, string> = {
-    installment: "إضافة تقسيط جديد",
-    commitments: "إضافة التزام شهري",
-    daily: "أضيفي صرف طارئ ⚡",
-    wishlist: "أضيفي شي تحلمين فيه ✨",
-    alinma: "تسجيل سداد للإنماء 🏦",
+    installment: "إضافة تقسيط",
+    commitments: "إضافة التزام",
+    daily: "إضافة صرف طارئ",
+    wishlist: "إضافة رغبة",
+    alinma: "تسجيل سداد",
   };
 
-
   return (
-    <AppShell title="خزنة مصاريفي 💚" subtitle="تقسيط · التزامات · صرف طارئ · رغبات">
-      <Card
-        className={`flex items-center gap-3 border ${
-          s.isLate ? "border-destructive/30 bg-destructive/5" : "border-info/20 bg-info/5"
-        }`}
-      >
-        <div
-          className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${
-            s.isLate ? "bg-destructive/15 text-destructive" : "bg-info/15 text-info"
-          }`}
-        >
-          <CalendarX2 className="h-5 w-5" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-sm font-bold">
-            موعد السداد ثابت: 1 من كل شهر 🗓️
-          </p>
-          <p className={`mt-0.5 text-xs ${s.isLate ? "text-destructive" : "text-muted-foreground"}`}>
-            {s.isLate
-              ? `تأخرتِ ${s.daysLate} يوم عن موعد ${s.paymentDueDate} — فيه التزامات ما انسددت ⚠️`
-              : `الاستحقاق: ${s.paymentDueDate} — كل شي تمام 💚`}
+    <AppShell title="مصاريفي" subtitle="التزاماتك وخطتك في مكان واحد">
+      <Card className={`flex items-center gap-3 p-3 ${s.isLate ? "border-destructive/30 bg-destructive/5" : ""}`}>
+        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${s.isLate ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}>
+          <CalendarX2 className="h-4 w-4" strokeWidth={1.8} />
+        </span>
+        <div className="min-w-0 text-xs">
+          <p className="font-bold">السداد يوم 1 من كل شهر</p>
+          <p className={`mt-0.5 ${s.isLate ? "text-destructive" : "text-muted-foreground"}`}>
+            {s.isLate ? `تأخرتِ ${s.daysLate} يوم عن ${s.paymentDueDate}` : `الاستحقاق ${s.paymentDueDate}`}
           </p>
         </div>
       </Card>
+      <p className="mt-2 px-2 text-[11px] text-muted-foreground">{encourage}</p>
 
-      <Card className="mt-3 flex items-center gap-3 border border-success/20 bg-success/5">
-        <p className="text-sm font-medium leading-relaxed">{encourage}</p>
-      </Card>
+      <IncomeAndBudgetFrame />
 
-      <div className="mt-4"><IncomeAndBudgetFrame /></div>
-
-      <div className="mt-4 grid grid-cols-2 gap-1 rounded-full bg-muted p-1">
+      <div className="mt-4 grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1">
         {([["spend", "مصاريفي"], ["plan", "خطتي"]] as const).map(([k, l]) => (
           <button key={k} onClick={() => setMode(k)}
-            className={`rounded-full py-2 text-sm font-bold transition ${mode === k ? "gradient-primary text-primary-foreground shadow-soft" : "text-muted-foreground"}`}>
+            className={`rounded-xl py-2 text-sm font-bold transition ${mode === k ? "bg-card text-primary shadow-soft" : "text-muted-foreground"}`}>
             {l}
           </button>
         ))}
@@ -127,41 +104,37 @@ function ExpensesPage() {
           <SurplusSection />
         </>
       ) : (<>
-      <div className="mt-5 flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 snap-x">
-        {tabs.map((t) => {
-          const active = tab === t.key;
-          return (
-            <button
-              key={t.key}
-              onClick={() => { setTab(t.key); setShowForm(false); }}
-              className={`snap-start shrink-0 flex flex-col items-center gap-1 rounded-3xl px-4 py-3 min-w-[92px] transition ${
-                active
-                  ? "gradient-primary text-primary-foreground shadow-soft"
-                  : "glass text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <span className="text-[11px] font-semibold whitespace-nowrap">{t.label}</span>
-              <span className={`text-[10px] ${active ? "opacity-90" : "opacity-70"} whitespace-nowrap`}>{t.hint}</span>
-            </button>
-          );
-        })}
-      </div>
+        <div className="-mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pb-1">
+          {tabs.map((t) => {
+            const active = tab === t.key;
+            return (
+              <button
+                key={t.key}
+                onClick={() => { setTab(t.key); setShowForm(false); }}
+                className={`shrink-0 rounded-full border px-4 py-2 text-xs font-semibold transition ${
+                  active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground"
+                }`}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
 
-      <button
-        onClick={() => setShowForm((v) => !v)}
-        className="mt-4 flex w-full items-center justify-center gap-2 rounded-full gradient-primary py-3 text-sm font-semibold text-primary-foreground shadow-soft"
-      >
-        <Plus className="h-4 w-4" />
-        {addLabel[tab]}
-      </button>
+        <button
+          onClick={() => setShowForm((v) => !v)}
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl gradient-primary py-2.5 text-sm font-semibold text-primary-foreground shadow-soft"
+        >
+          <Plus className="h-4 w-4" />
+          {addLabel[tab]}
+        </button>
 
-      {tab === "installment" && <InstallmentSection showForm={showForm} setShowForm={setShowForm} />}
-      {tab === "commitments" && <CommitmentsSection showForm={showForm} setShowForm={setShowForm} />}
-      {tab === "daily" && <DailySection showForm={showForm} setShowForm={setShowForm} />}
-      {tab === "wishlist" && <WishlistSection showForm={showForm} setShowForm={setShowForm} />}
-      {tab === "alinma" && <AlinmaSection showForm={showForm} setShowForm={setShowForm} />}
+        {tab === "installment" && <InstallmentSection showForm={showForm} setShowForm={setShowForm} />}
+        {tab === "commitments" && <CommitmentsSection showForm={showForm} setShowForm={setShowForm} />}
+        {tab === "daily" && <DailySection showForm={showForm} setShowForm={setShowForm} />}
+        {tab === "wishlist" && <WishlistSection showForm={showForm} setShowForm={setShowForm} />}
+        {tab === "alinma" && <AlinmaSection showForm={showForm} setShowForm={setShowForm} />}
       </>)}
-
     </AppShell>
   );
 }

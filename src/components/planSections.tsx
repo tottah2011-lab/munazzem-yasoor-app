@@ -10,7 +10,6 @@ function formatDay(d: string) {
   return dt.toLocaleDateString("ar-SA-u-ca-gregory", { day: "numeric", month: "long", weekday: "short" });
 }
 
-/** 💗 إطار واحد: دخلي الحقيقي + توقعاته + الميزانية التلقائية */
 export function IncomeAndBudgetFrame() {
   const {
     incomeSources, toggleIncomeReceived, budget, incomeForecast, alinmaSavings, currentMonth,
@@ -21,99 +20,87 @@ export function IncomeAndBudgetFrame() {
   const remainingTone = budget.remaining < 0 ? "text-destructive" : budget.remaining < budget.expectedIncome * 0.25 ? "text-warning" : "text-success";
 
   return (
-    <Card className="mt-3 space-y-4 border-primary/25">
-      <div className="flex items-center gap-2">
-        <span className="grid h-9 w-9 place-items-center rounded-full gradient-primary text-primary-foreground">
-          <Wallet className="h-4 w-4" />
+    <Card className="mt-3 space-y-3 border-primary/15">
+      <div className="flex items-center gap-2.5">
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary/10 text-primary">
+          <Wallet className="h-4 w-4" strokeWidth={1.8} />
         </span>
         <div>
-          <p className="text-sm font-bold">دخلي وميزانيتي — {monthLabel(currentMonth)}</p>
-          <p className="text-[11px] text-muted-foreground">تتحدث تلقائيًا كل يوم · آخر تحديث {budget.updatedAt} ✨</p>
+          <p className="text-sm font-bold">دخلي وميزانيتي</p>
+          <p className="text-[10px] text-muted-foreground">{monthLabel(currentMonth)} · تتحدث تلقائيًا</p>
         </div>
       </div>
 
-      {/* مصادر الدخل الحقيقية */}
-      <div className="space-y-2">
+      <div className="divide-y divide-border/60 rounded-2xl border border-border/70 px-3">
         {incomeSources.map((src) => (
           <button
             key={src.id}
             onClick={() => toggleIncomeReceived(src.id)}
-            className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-right transition ${
-              src.received ? "border-success/40 bg-success/10" : "border-border bg-muted/30"
-            }`}
+            className="flex w-full items-center gap-3 py-2.5 text-right"
           >
-            <span className="text-lg">{src.emoji ?? "💵"}</span>
+            <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl text-xs font-bold ${src.received ? "bg-success/10 text-success" : "bg-primary/10 text-primary"}`}>
+              {src.received ? "✓" : src.day}
+            </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold">{src.name}</p>
-              <p className="text-[11px] text-muted-foreground">ينزل يوم {src.day} من كل شهر ميلادي</p>
+              <p className="truncate text-xs font-semibold">{src.name}</p>
+              <p className="text-[10px] text-muted-foreground">{src.received ? "تم الاستلام" : `ينزل يوم ${src.day}`}</p>
             </div>
-            <div className="text-left">
-              <p className="text-sm font-bold">{formatSAR(src.amount)}</p>
-              <p className={`text-[10px] ${src.received ? "text-success" : "text-muted-foreground"}`}>
-                {src.received ? "استُلم ✓" : "بانتظار النزول"}
-              </p>
-            </div>
+            <p className="shrink-0 text-xs font-bold">{formatSAR(src.amount)}</p>
           </button>
         ))}
       </div>
 
-      {/* الميزانية التلقائية */}
-      <div className="rounded-2xl bg-muted/40 p-3">
-        <div className="grid grid-cols-2 gap-2 text-[11px]">
-          <Row label="الدخل المتوقع" value={formatSAR(budget.expectedIncome)} />
-          <Row label="نزل حتى اليوم" value={formatSAR(budget.arrivedIncome)} tone="text-success" />
-          <Row label="المستلم فعليًا" value={formatSAR(budget.receivedIncome)} tone="text-success" />
-          <Row label="التقسيط" value={formatSAR(budget.installmentsMonthly)} />
-          <Row label="الالتزامات" value={formatSAR(budget.commitmentsTotal)} />
+      <div className="grid grid-cols-2 gap-2">
+        <Row label="الدخل المتوقع" value={formatSAR(budget.expectedIncome)} />
+        <Row label="المستلم فعليًا" value={formatSAR(budget.receivedIncome)} tone="text-success" />
+        <Row label="التقسيط" value={formatSAR(budget.installmentsMonthly)} />
+        <Row label="الالتزامات" value={formatSAR(budget.commitmentsTotal)} />
+      </div>
+
+      <div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+          <div className={`h-full rounded-full ${budget.remaining < 0 ? "bg-destructive" : "gradient-primary"}`} style={{ width: `${budget.usedPct}%` }} />
+        </div>
+        <div className="mt-2 flex items-center justify-between">
+          <span className="text-xs text-muted-foreground">المتبقي من دخلك</span>
+          <span className={`text-lg font-black ${remainingTone}`}>{formatSAR(budget.remaining)}</span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-2xl bg-primary/10 p-2.5 text-center">
+          <p className="text-[10px] text-muted-foreground">المسموح يوميًا</p>
+          <p className="text-sm font-bold text-primary">{formatSAR(budget.dailyAllowance)}</p>
+        </div>
+        <div className="rounded-2xl bg-secondary/60 p-2.5 text-center">
+          <p className="text-[10px] text-muted-foreground">باقي على نهاية الشهر</p>
+          <p className="text-sm font-bold text-info">{budget.daysLeft} يوم</p>
+        </div>
+      </div>
+
+      <details className="rounded-2xl bg-muted/40 px-3 py-2.5">
+        <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">تفاصيل الميزانية والتوقعات</summary>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <Row label="نزل حتى اليوم" value={formatSAR(budget.arrivedIncome)} />
           <Row label="صرف طارئ" value={formatSAR(budget.emergencyTotal)} tone="text-warning" />
           <Row label="سداد الإنماء" value={formatSAR(budget.alinmaPaidThisMonth)} />
           <Row label="ادخار الأحلام" value={formatSAR(budget.goalsMonthly)} tone="text-info" />
           <Row label="سحوبات الإنماء" value={formatSAR(withdrawalsTotal)} tone="text-destructive" />
+          <Row label="الدخل الإضافي" value={formatSAR(budget.extrasTotal)} tone="text-success" />
         </div>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
-          <div
-            className={`h-full rounded-full transition-all ${budget.remaining < 0 ? "bg-destructive" : "gradient-primary"}`}
-            style={{ width: `${budget.usedPct}%` }}
-          />
-        </div>
-        <div className="mt-2 flex items-center justify-between">
-          <span className="text-xs text-muted-foreground">المتبقي من دخلك</span>
-          <span className={`text-base font-black ${remainingTone}`}>{formatSAR(budget.remaining)}</span>
-        </div>
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <div className="rounded-2xl bg-primary/10 p-2 text-center">
-            <p className="text-[10px] text-muted-foreground">مسموح لك يوميًا</p>
-            <p className="text-sm font-bold text-primary">{formatSAR(budget.dailyAllowance)}</p>
-          </div>
-          <div className="rounded-2xl bg-info/10 p-2 text-center">
-            <p className="text-[10px] text-muted-foreground">باقي على نهاية الشهر</p>
-            <p className="text-sm font-bold text-info">{budget.daysLeft} يوم</p>
-          </div>
-        </div>
-        <p className="mt-2 rounded-xl bg-success/10 p-2 text-center text-[10px] text-success">
-          المبالغ الإضافية والعمل الحر ({formatSAR(budget.extrasTotal)}) ادخار منفصل ولا تُحتسب ضمن المصاريف 💚
-        </p>
-      </div>
-
-      {/* توقعات الأشهر القادمة */}
-      <div>
-        <p className="mb-2 text-xs font-semibold text-muted-foreground">توقع الدخل للأشهر القادمة 🔮</p>
+        <p className="mt-3 text-[10px] text-muted-foreground">الدخل الإضافي ادخار منفصل ولا يدخل ضمن المصاريف.</p>
+        <p className="mb-2 mt-4 text-xs font-semibold">توقع الدخل القادم</p>
         <div className="flex gap-2 overflow-x-auto pb-1">
           {incomeForecast.map((f) => (
-            <div key={f.month} className="min-w-[110px] shrink-0 rounded-2xl bg-primary/10 p-3 text-center">
-              <p className="text-[11px] text-muted-foreground">{f.label}</p>
-              <p className="mt-1 text-sm font-bold text-primary">{formatSAR(f.total)}</p>
-              <p className="mt-1 text-[10px] text-muted-foreground">{f.sources.length} مصادر</p>
+            <div key={f.month} className="min-w-[104px] shrink-0 rounded-xl bg-card p-2.5 text-center">
+              <p className="text-[10px] text-muted-foreground">{f.label}</p>
+              <p className="mt-1 text-xs font-bold text-primary">{formatSAR(f.total)}</p>
             </div>
           ))}
         </div>
-      </div>
-
-      {/* سحوبات الإنماء لهذا الشهر */}
-      {withdrawals.length > 0 && (
-        <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-3">
-          <p className="text-xs font-semibold text-destructive">سحوبات ادخار الإنماء هذا الشهر</p>
-          <div className="mt-2 space-y-1">
+        {withdrawals.length > 0 && (
+          <div className="mt-3 space-y-1 border-t border-border/60 pt-3">
+            <p className="text-xs font-semibold text-destructive">سحوبات الإنماء</p>
             {withdrawals.map((b) => (
               <div key={b.id} className="flex items-center justify-between text-[11px]">
                 <span className="truncate text-muted-foreground">{b.reason} · {b.date}</span>
@@ -121,8 +108,8 @@ export function IncomeAndBudgetFrame() {
               </div>
             ))}
           </div>
-        </div>
-      )}
+        )}
+      </details>
     </Card>
   );
 }

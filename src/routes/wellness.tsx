@@ -139,22 +139,21 @@ function Wellness() {
     { label: "عبادات الشهر 🤲", ...periodScore(["worship"], moFrom) },
   ];
 
-  const tabs: { key: TabKey; label: string; emoji: string; keys: WellnessListKey[]; grad: string; ring: string }[] = [
-    { key: "care", label: "عنايتي", emoji: "🌸", keys: ["skinCare", "hairCare", "skinWeekly", "hairWeekly", "vitamins"], grad: "from-pink-400 to-rose-300", ring: "#f472b6" },
-    { key: "health", label: "صحتي", emoji: "🌿", keys: ["workouts", "meals"], grad: "from-emerald-400 to-teal-300", ring: "#34d399" },
-    { key: "work", label: "إنجازي", emoji: "🚀", keys: ["onlineWork", "worship", "selfDev"], grad: "from-violet-400 to-indigo-300", ring: "#a78bfa" },
-    { key: "soul", label: "نفسيتي", emoji: "💗", keys: ["concerns"], grad: "from-amber-300 to-orange-300", ring: "#fbbf24" },
+  const tabs: { key: TabKey; label: string; icon: typeof Sparkles; keys: WellnessListKey[]; color: string; soft: string }[] = [
+    { key: "care", label: "عنايتي", icon: Sparkles, keys: ["skinCare", "hairCare", "skinWeekly", "hairWeekly", "vitamins"], color: "var(--primary)", soft: "bg-primary/10 text-primary" },
+    { key: "health", label: "صحتي", icon: Dumbbell, keys: ["workouts", "meals"], color: "var(--success)", soft: "bg-success/10 text-success" },
+    { key: "work", label: "إنجازي", icon: Laptop, keys: ["onlineWork", "worship", "selfDev"], color: "var(--info)", soft: "bg-info/10 text-info" },
+    { key: "soul", label: "نفسيتي", icon: HeartPulse, keys: ["concerns"], color: "var(--warning)", soft: "bg-warning/10 text-warning" },
   ];
 
   return (
-    <AppShell title="عنايتي 🌸" subtitle="كل يوم بتاريخه — وكل إنجازاتك بمكان واحد">
-      {/* شريط التاريخ */}
-      <Card className="flex items-center justify-between gap-2 p-3">
+    <AppShell title="العناية" subtitle="يومك وإنجازك ببساطة">
+      <Card className="flex items-center justify-between gap-2 p-2.5">
         <button onClick={() => setDate(shiftDate(date, -1))} className="grid h-9 w-9 place-items-center rounded-full bg-muted" aria-label="اليوم السابق">
           <ChevronRight className="h-4 w-4" />
         </button>
         <div className="text-center">
-          <p className="text-sm font-black">{date === today ? "اليوم 🌷" : dayLabel(date)}</p>
+          <p className="text-sm font-bold">{date === today ? "اليوم" : dayLabel(date)}</p>
           <input
             type="date"
             value={date}
@@ -186,26 +185,19 @@ function Wellness() {
           onChange={(v) => set({ steps: v })} />
       </div>
 
-      {/* النتيجة المجمّعة */}
       <Card className="mt-3">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-xs text-muted-foreground">نتيجة {date === today ? "اليوم" : "هاليوم"}</p>
-            <p className="text-2xl font-black text-primary">{dayScore.pct}%</p>
-            <p className="text-[11px] text-muted-foreground">{dayScore.done} من {dayScore.total} مهمة ✨</p>
+            <p className="text-xs text-muted-foreground">إنجاز {date === today ? "اليوم" : "هذا اليوم"}</p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">{dayScore.done} من {dayScore.total} مهمة</p>
           </div>
-          <div className="grid h-16 w-16 place-items-center rounded-full"
-            style={{ background: `conic-gradient(hsl(var(--primary)) ${dayScore.pct * 3.6}deg, hsl(var(--muted)) 0deg)` }}>
-            <div className="grid h-12 w-12 place-items-center rounded-full bg-card text-sm font-black">
-              {dayScore.pct >= 80 ? "🌟" : dayScore.pct >= 40 ? "💗" : "🌱"}
-            </div>
-          </div>
+          <p className="text-2xl font-black text-primary">{dayScore.pct}%</p>
         </div>
-        <div className="mt-4 flex items-end justify-between gap-1.5">
+        <div className="mt-3 flex items-end justify-between gap-1.5">
           {last7.map((d) => (
-            <button key={d.date} onClick={() => setDate(d.date)} className="flex flex-1 flex-col items-center gap-1">
-              <div className="flex h-14 w-full items-end overflow-hidden rounded-xl bg-muted/60">
-                <div className="w-full gradient-primary transition-all" style={{ height: `${Math.max(6, d.pct)}%` }} />
+            <button key={d.date} onClick={() => setDate(d.date)} className="flex flex-1 flex-col items-center gap-1" aria-label={`إنجاز ${shortDay(d.date)} ${d.pct}%`}>
+              <div className="flex h-12 w-full items-end overflow-hidden rounded-lg bg-muted/70">
+                <div className="w-full gradient-primary transition-all" style={{ height: `${Math.max(5, d.pct)}%` }} />
               </div>
               <span className={`text-[9px] ${d.date === date ? "font-bold text-primary" : "text-muted-foreground"}`}>
                 {new Date(d.date + "T00:00:00").toLocaleDateString("ar-EG", { weekday: "narrow" })}
@@ -213,62 +205,55 @@ function Wellness() {
             </button>
           ))}
         </div>
-        <p className="mt-2 text-center text-[10px] text-muted-foreground">آخر ٧ أيام — اضغطي على أي يوم ترجعين له 💗</p>
       </Card>
 
-      {/* تبويبات الزوايا */}
       <div className="mt-4 grid grid-cols-4 gap-2">
         {tabs.map((t) => {
           const s = listScore(t.keys);
           const wk = periodScore(t.keys, wkFrom);
           const mo = periodScore(t.keys, moFrom);
           const active = tab === t.key;
+          const Icon = t.icon;
           return (
             <button
               key={t.key}
               onClick={() => setTab(t.key)}
-              className={`relative flex flex-col items-center gap-1 rounded-3xl border p-2.5 transition-all ${
-                active
-                  ? `border-transparent bg-gradient-to-br ${t.grad} text-white shadow-lg scale-[1.04]`
-                  : "border-border/60 bg-card/70 hover:bg-muted/50"
-              }`}
+              className={`flex flex-col items-center rounded-2xl border p-2 transition ${active ? "border-primary/40 bg-primary/10" : "border-border/70 bg-card"}`}
             >
-              <span title="إنجاز الأسبوع" className={`absolute -top-1.5 -right-1 rounded-full px-1.5 py-0.5 text-[8px] font-black shadow-sm ${active ? "bg-white text-foreground" : "bg-primary text-primary-foreground"}`}>أ {wk.pct}%</span>
-              <span title="إنجاز الشهر" className={`absolute -top-1.5 -left-1 rounded-full px-1.5 py-0.5 text-[8px] font-black shadow-sm ${active ? "bg-white/90 text-foreground" : "bg-info text-info-foreground"}`}>ش {mo.pct}%</span>
-              <span
-                className="grid h-11 w-11 place-items-center rounded-full text-lg"
-                style={{
-                  background: `conic-gradient(${t.ring} ${s.pct * 3.6}deg, ${active ? "rgba(255,255,255,.25)" : "hsl(var(--muted))"} 0deg)`,
-                }}
-              >
-                <span className={`grid h-8 w-8 place-items-center rounded-full ${active ? "bg-white/20" : "bg-card"}`}>
-                  {t.emoji}
+              <span className="flex w-full items-center justify-between text-[8px] font-bold text-muted-foreground">
+                <span title="إنجاز الأسبوع">أ {wk.pct}%</span>
+                <span title="إنجاز الشهر">ش {mo.pct}%</span>
+              </span>
+              <span className="mt-2 grid h-10 w-10 place-items-center rounded-full" style={{ background: `conic-gradient(${t.color} ${s.pct * 3.6}deg, var(--muted) 0deg)` }}>
+                <span className={`grid h-8 w-8 place-items-center rounded-xl ${t.soft}`}>
+                  <Icon className="h-4 w-4" strokeWidth={1.8} />
                 </span>
               </span>
-              <span className={`text-[11px] font-black ${active ? "text-white" : ""}`}>{t.label}</span>
-              <span className={`text-[9px] font-semibold ${active ? "text-white/80" : "text-muted-foreground"}`}>
-                {s.total ? `${s.done}/${s.total} · ${s.pct}%` : "—"}
-              </span>
+              <span className="mt-1.5 text-[11px] font-bold">{t.label}</span>
+              <span className="text-[9px] text-muted-foreground">{s.total ? `${s.done}/${s.total}` : "—"}</span>
             </button>
           );
         })}
       </div>
+      <p className="mt-2 text-center text-[9px] text-muted-foreground">أ: الأسبوع · ش: الشهر</p>
 
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        {autoGoals.map((g) => (
-          <div key={g.label} className="rounded-2xl border border-border/60 bg-card/70 p-2.5">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="font-bold">{g.label}</span>
-              <span className="font-black text-primary">{g.pct}%</span>
+      <details className="mt-3 rounded-2xl border border-border/70 bg-card px-3 py-2.5">
+        <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">تفاصيل الأهداف الأسبوعية والشهرية</summary>
+        <div className="mt-3 space-y-3">
+          {autoGoals.map((g) => (
+            <div key={g.label}>
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-semibold">{g.label}</span>
+                <span className="font-bold text-primary">{g.pct}%</span>
+              </div>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                <div className="h-full rounded-full gradient-primary" style={{ width: `${g.pct}%` }} />
+              </div>
+              <p className="mt-1 text-[9px] text-muted-foreground">{g.done} من {g.target}</p>
             </div>
-            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
-              <div className="h-full rounded-full gradient-primary transition-all" style={{ width: `${g.pct}%` }} />
-            </div>
-            <p className="mt-1 text-[9px] text-muted-foreground">{g.done} من {g.target} — تنحسب تلقائيًا ✨</p>
-          </div>
-        ))}
-      </div>
-      <p className="mt-1 text-center text-[9px] text-muted-foreground">أ = نسبة الأسبوع · ش = نسبة الشهر</p>
+          ))}
+        </div>
+      </details>
 
       <div className="mt-4 space-y-1">
         {tab === "care" && (

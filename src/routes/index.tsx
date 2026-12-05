@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
-import { AlertCircle, ArrowLeft, CalendarClock, CalendarX2, Gift, PartyPopper, PiggyBank, Sparkles, Wallet, Zap } from "lucide-react";
+import { AlertCircle, ArrowLeft, CalendarClock, CalendarX2, Check, Gift, Heart, PiggyBank, Sparkles, Wallet, Zap } from "lucide-react";
 import { AppShell, Card, SectionTitle } from "@/components/AppShell";
 import { formatSAR, freqTarget, isDoneToday, isThisWeek, monthLabel, useStore, type WellnessItem } from "@/lib/store";
 
@@ -12,6 +12,8 @@ export const Route = createFileRoute("/")({
       { name: "description", content: "لوحة تحكم شهرية شاملة لدخلك والتزاماتك وتقسيطك." },
       { property: "og:title", content: "منظم مصاريفي 💖" },
       { property: "og:description", content: "لوحة تحكم شهرية شاملة لأموالك." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Dashboard,
@@ -48,13 +50,6 @@ function Dashboard() {
     };
   }, [totalIncome, urgent, dailyExpenses]);
 
-  const remainingTone =
-    totals.remaining < 0
-      ? "text-destructive"
-      : totals.remaining < totalIncome * 0.3
-        ? "text-warning"
-        : "text-success";
-
   const pieData = [
     { name: "تقسيط", value: totals.installmentMonthly, color: "var(--chart-1)" },
     { name: "التزامات", value: totals.commitmentsTotal, color: "var(--chart-2)" },
@@ -84,14 +79,11 @@ function Dashboard() {
     const planSpent = monthlyPlan.reduce((s, p) => s + p.spent, 0);
     const pctOf = (a: number, b: number) => (b > 0 ? Math.min(100, Math.round((a / b) * 100)) : 0);
     return [
-      { label: "الميزانية", emoji: "💰", pct: totals.usedPct, color: "var(--chart-1)" },
-      { label: "الالتزامات", emoji: "✅", pct: pctOf(paidCount, urgent.length), color: "var(--chart-2)" },
-      { label: "التقسيط", emoji: "🗓️", pct: pctOf(monthsPaid, monthsTotal), color: "var(--chart-4)" },
-      { label: "الإنماء", emoji: "🏦", pct: pctOf(alinmaPaid, alinmaSavings.total), color: "var(--chart-3)" },
-      { label: "الخطة", emoji: "📋", pct: pctOf(planSpent, planBudget), color: "var(--chart-1)" },
-      { label: "الادخار", emoji: "💗", pct: pctOf(extrasTotal, Math.max(totalIncome, 1)), color: "var(--chart-2)" },
-      { label: "صرف طارئ", emoji: "⚡", pct: pctOf(totals.emergencyTotal, Math.max(totalIncome, 1)), color: "var(--chart-4)" },
-      { label: "صرف عشوائي", emoji: "🎲", pct: pctOf(totals.randomTotal, Math.max(totals.emergencyTotal, 1)), color: "var(--chart-3)" },
+      { label: "الميزانية", pct: totals.usedPct, color: "var(--chart-1)" },
+      { label: "الالتزامات", pct: pctOf(paidCount, urgent.length), color: "var(--chart-2)" },
+      { label: "التقسيط", pct: pctOf(monthsPaid, monthsTotal), color: "var(--chart-4)" },
+      { label: "الإنماء", pct: pctOf(alinmaPaid, alinmaSavings.total), color: "var(--chart-3)" },
+      { label: "الخطة", pct: pctOf(planSpent, planBudget), color: "var(--chart-1)" },
     ];
   }, [urgent, monthlyPlan, totals, alinmaPaid, alinmaSavings.total, extrasTotal, totalIncome]);
 
@@ -151,8 +143,7 @@ function Dashboard() {
         actual += (i.doneDates ?? []).filter((x) => x.startsWith(key)).length;
       }
       const pct = expected > 0 ? Math.min(100, Math.round((actual / expected) * 100)) : 0;
-      const rating = pct >= 80 ? "ممتاز 🌟" : pct >= 55 ? "حلو 💗" : pct >= 30 ? "متوسط 🌷" : "يحتاج جهد 🫧";
-      return { key, label: monthLabel(key), pct, rating };
+      return { key, label: monthLabel(key), pct };
     });
 
     return { todayDone, todayTotal, todayPct, months };
@@ -187,124 +178,96 @@ function Dashboard() {
 
 
   return (
-    <AppShell title={`أهلًا 💖 — ${monthLabel(currentMonth)}`} subtitle={`إجمالي دخلك ${formatSAR(totalIncome)}`}>
-      {/* Hero balance card */}
-      <div className="relative overflow-hidden rounded-3xl gradient-primary p-6 text-primary-foreground shadow-elegant">
-        <div className="absolute -top-10 -left-10 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
-        <div className="absolute -bottom-8 -right-6 h-32 w-32 rounded-full bg-white/10 blur-2xl" />
-        <p className="text-xs opacity-90">الرصيد المتبقي ✨</p>
-        <p className="mt-1 text-4xl font-black tracking-tight">{formatSAR(totals.remaining)}</p>
+    <AppShell title="الرئيسية" subtitle={`${monthLabel(currentMonth)} · دخلك ${formatSAR(totalIncome)}`}>
+      <div className="rounded-[24px] gradient-primary p-5 text-primary-foreground shadow-soft">
+        <p className="text-xs opacity-90">المتبقي لهذا الشهر</p>
+        <p className="mt-1 text-3xl font-black tracking-tight">{formatSAR(totals.remaining)}</p>
         <div className="mt-4">
           <div className="flex items-center justify-between text-[11px] opacity-90">
             <span>استخدام الميزانية</span>
             <span>{totals.usedPct}%</span>
           </div>
-          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/20">
-            <div className="h-full rounded-full bg-white transition-all" style={{ width: `${totals.usedPct}%` }} />
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-primary-foreground/20">
+            <div className="h-full rounded-full bg-primary-foreground transition-all" style={{ width: `${totals.usedPct}%` }} />
           </div>
         </div>
-        <div className="mt-5 flex items-center justify-between text-xs">
-          <div>
-            <p className="opacity-80">الراتب الشهري</p>
-            <p className="font-bold">{formatSAR(income)}</p>
-          </div>
-          {extrasTotal > 0 && (
+        <div className="mt-4 flex items-center justify-between gap-3 text-xs">
+          <div className="flex gap-4">
             <div>
-              <p className="opacity-80">إضافي (ادخار)</p>
-              <p className="font-bold">{formatSAR(extrasTotal)}</p>
+              <p className="opacity-80">الراتب</p>
+              <p className="font-bold">{formatSAR(income)}</p>
             </div>
-          )}
-          <Link to="/settings" className="flex items-center gap-1 rounded-full bg-white/15 px-3 py-1.5 font-medium">
+            {extrasTotal > 0 && (
+              <div>
+                <p className="opacity-80">ادخار إضافي</p>
+                <p className="font-bold">{formatSAR(extrasTotal)}</p>
+              </div>
+            )}
+          </div>
+          <Link to="/settings" className="flex items-center gap-1 rounded-full bg-primary-foreground/10 px-3 py-1.5 font-medium">
             تعديل <ArrowLeft className="h-3.5 w-3.5" />
           </Link>
         </div>
       </div>
 
-      {/* مصادر الدخل ومواعيد نزولها */}
-      <SectionTitle>دخلي هالشهر 💵</SectionTitle>
-      <div className="grid grid-cols-2 gap-3">
+      <SectionTitle>دخلي هذا الشهر</SectionTitle>
+      <Card className="divide-y divide-border/60 p-0 px-4">
         {incomeSources.map((s) => {
-          const today = new Date().getDate();
-          const arrived = s.received || today >= s.day;
+          const arrived = s.received || new Date().getDate() >= s.day;
           return (
-            <button
-              key={s.id}
-              onClick={() => toggleIncomeReceived(s.id)}
-              className={`glass rounded-3xl p-4 text-right transition hover:scale-[1.02] ${
-                s.received ? "bg-gradient-to-br from-success/20 to-success/5" : "bg-gradient-to-br from-primary/15 to-primary/5"
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xl">{s.emoji ?? "💵"}</span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                    s.received ? "bg-success/20 text-success" : arrived ? "bg-warning/20 text-warning" : "bg-muted text-muted-foreground"
-                  }`}
-                >
-                  {s.received ? "استلمته ✅" : arrived ? "موعده عدّى" : `يوم ${s.day}`}
-                </span>
+            <button key={s.id} onClick={() => toggleIncomeReceived(s.id)} className="flex w-full items-center gap-3 py-3 text-right">
+              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-xs font-bold ${s.received ? "bg-success/10 text-success" : "bg-primary/10 text-primary"}`}>
+                {s.received ? <Check className="h-4 w-4" /> : s.day}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-semibold">{s.name}</p>
+                <p className="mt-0.5 text-[10px] text-muted-foreground">{s.received ? "تم الاستلام" : arrived ? "حان موعد الاستلام" : `ينزل يوم ${s.day}`}</p>
               </div>
-              <p className="mt-2 truncate text-[11px] text-muted-foreground">{s.name}</p>
-              <p className="text-lg font-bold">{formatSAR(s.amount)}</p>
-              <p className="mt-0.5 text-[10px] text-muted-foreground">ينزل {s.day} من كل شهر ميلادي</p>
+              <p className="shrink-0 text-sm font-bold">{formatSAR(s.amount)}</p>
             </button>
           );
         })}
-      </div>
+      </Card>
 
 
 
-      {/* موعد السداد الثابت */}
-      <Card
-        className={`mt-4 flex items-center gap-3 border ${
-          isLate ? "border-destructive/30 bg-destructive/5" : "border-info/20 bg-info/5"
-        }`}
-      >
-        <div
-          className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${
-            isLate ? "bg-destructive/15 text-destructive" : "bg-info/15 text-info"
-          }`}
-        >
-          <CalendarX2 className="h-5 w-5" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-sm font-bold">فترة السداد: 1 من كل شهر 🗓️</p>
-          <p className={`mt-0.5 text-xs ${isLate ? "text-destructive" : "text-muted-foreground"}`}>
-            {isLate
-              ? `تأخرتِ ${daysLate} يوم عن ${paymentDueDate} — فيه التزامات ما انسددت ⚠️`
-              : `الاستحقاق ${paymentDueDate} — كل شي تمام 💚`}
+      <Card className={`mt-3 flex items-center gap-3 p-3 ${isLate ? "border-destructive/30 bg-destructive/5" : ""}`}>
+        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${isLate ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}>
+          <CalendarClock className="h-4 w-4" strokeWidth={1.8} />
+        </span>
+        <div className="min-w-0 text-xs">
+          <p className="font-bold">السداد يوم 1 من كل شهر</p>
+          <p className={`mt-0.5 ${isLate ? "text-destructive" : "text-muted-foreground"}`}>
+            {isLate ? `تأخرتِ ${daysLate} يوم عن ${paymentDueDate}` : `الاستحقاق ${paymentDueDate}`}
           </p>
         </div>
       </Card>
 
-      {/* 🌸 عنايتي — كل يوم بيومه */}
-      <SectionTitle>عنايتي 🌸</SectionTitle>
-      <Link to="/wellness" className="block rounded-3xl border border-accent/30 bg-gradient-to-br from-accent/15 via-primary/10 to-secondary/10 p-4 transition hover:scale-[1.01]">
+      <SectionTitle>عنايتي</SectionTitle>
+      <Link to="/wellness" className="glass block rounded-[22px] p-4 transition hover:border-primary/30">
         <div className="flex items-center gap-3">
-          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-card/70 text-xl shadow-soft">🌸</div>
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+            <Heart className="h-4 w-4" strokeWidth={1.8} />
+          </span>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-black">عنايتي اليوم</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              خلّصتِ {care.todayDone} من {care.todayTotal} مهمة اليوم — {care.todayPct}%
-            </p>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-bold">إنجاز اليوم</p>
+              <p className="text-xs font-bold text-primary">{care.todayPct}%</p>
+            </div>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">{care.todayDone} من {care.todayTotal} مهمة</p>
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
               <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${care.todayPct}%` }} />
             </div>
           </div>
           <ArrowLeft className="h-4 w-4 shrink-0 text-muted-foreground" />
         </div>
-
-        <div className="mt-4 rounded-2xl bg-card/60 p-3">
-          <p className="text-[11px] font-bold text-muted-foreground">تقييم الشهور ونسبة الالتزام 📊</p>
-          <div className="mt-2 grid grid-cols-3 gap-2">
-            {care.months.map((m) => (
-              <div key={m.key} className="rounded-2xl bg-muted/50 p-2 text-center">
-                <p className="text-[10px] text-muted-foreground">{m.label}</p>
-                <p className="mt-0.5 text-lg font-black">{m.pct}%</p>
-                <p className="text-[10px]">{m.rating}</p>
-              </div>
-            ))}
-          </div>
+        <div className="mt-3 grid grid-cols-3 gap-2 border-t border-border/60 pt-3">
+          {care.months.map((m) => (
+            <div key={m.key} className="text-center">
+              <p className="text-[9px] text-muted-foreground">{m.label}</p>
+              <p className="mt-0.5 text-sm font-bold">{m.pct}%</p>
+            </div>
+          ))}
         </div>
       </Link>
 

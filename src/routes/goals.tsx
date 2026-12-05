@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Check, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Check, Plus, Trash2 } from "lucide-react";
 import { AppShell, Card, SectionTitle } from "@/components/AppShell";
 import { formatSAR, useStore, type Goal2027 } from "@/lib/store";
 import { Input } from "./urgent";
@@ -50,27 +50,21 @@ function GoalsPage() {
   const list = goals2027.filter((g) => filter === "all" || g.area === filter);
 
   return (
-    <AppShell title="أهداف 2027 💫" subtitle="أحلامي بروح وحياة" showMonth={false}>
-      {/* Hero */}
-      <div className="relative overflow-hidden rounded-3xl gradient-primary p-5 text-primary-foreground shadow-elegant">
-        <div className="absolute -top-10 -left-8 h-32 w-32 rounded-full bg-white/20 blur-2xl" />
-        <div className="absolute -bottom-12 -right-6 h-32 w-32 rounded-full bg-white/15 blur-2xl" />
-        <div className="flex items-center gap-2 text-xs opacity-90">
-          <Sparkles className="h-4 w-4" />
-          <span>لوحة أحلامي</span>
+    <AppShell title="أهداف 2027" subtitle="أحلامك وخطواتك ببساطة" showMonth={false}>
+      <div className="rounded-[24px] gradient-primary p-5 text-primary-foreground shadow-soft">
+        <p className="text-xs opacity-90">إنجاز أهدافك</p>
+        <p className="mt-1 text-3xl font-black tracking-tight">{pct}%</p>
+        <p className="mt-1 text-xs opacity-90">تحقق {done} من {goals2027.length} أهداف</p>
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-primary-foreground/20">
+          <div className="h-full rounded-full bg-primary-foreground transition-all" style={{ width: `${pct}%` }} />
         </div>
-        <p className="mt-2 text-3xl font-black tracking-tight">{pct}%</p>
-        <p className="text-xs opacity-90">تحقق {done} من {goals2027.length} حلم 💗</p>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/20">
-          <div className="h-full rounded-full bg-white transition-all" style={{ width: `${pct}%` }} />
-        </div>
-        <p className="mt-3 text-[11px] opacity-90">باقي {daysLeft} يوم على نهاية 2027 — كل يوم يقربك ✨</p>
+        <p className="mt-3 text-[11px] opacity-90">باقي {daysLeft} يوم على نهاية 2027</p>
         <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
-          <div className="rounded-2xl bg-white/15 px-3 py-2">
+          <div className="rounded-2xl bg-primary-foreground/10 px-3 py-2">
             <p className="opacity-90">ادخار الأحلام شهريًا</p>
             <p className="text-sm font-bold">{formatSAR(monthlyTotal)}</p>
           </div>
-          <div className="rounded-2xl bg-white/15 px-3 py-2">
+          <div className="rounded-2xl bg-primary-foreground/10 px-3 py-2">
             <p className="opacity-90">متبقي على الإنماء</p>
             <p className="text-sm font-bold">{formatSAR(alinmaLeft)}</p>
           </div>
@@ -102,7 +96,7 @@ function GoalsPage() {
           </button>
         }
       >
-        أهدافي 🎯
+        أهدافي
       </SectionTitle>
 
       {showForm && <GoalForm onSubmit={(g) => { addGoal2027(g); setShowForm(false); }} onCancel={() => setShowForm(false)} />}

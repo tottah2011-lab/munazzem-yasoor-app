@@ -4,12 +4,11 @@ import type { ReactNode } from "react";
 import { monthLabel, useStore } from "@/lib/store";
 
 const nav = [
-  { to: "/", label: "الرئيسية", icon: Home, emoji: "🏠" },
-  { to: "/expenses", label: "المصاريف", icon: Wallet, emoji: "💳" },
-  { to: "/goals", label: "أهداف 2027", icon: Target, emoji: "🎯" },
-  { to: "/wellness", label: "العناية", icon: Heart, emoji: "💖" },
+  { to: "/", label: "الرئيسية", icon: Home, tone: "bg-primary/10 text-primary" },
+  { to: "/expenses", label: "المصاريف", icon: Wallet, tone: "bg-info/10 text-info" },
+  { to: "/goals", label: "أهداف 2027", icon: Target, tone: "bg-warning/15 text-warning" },
+  { to: "/wellness", label: "العناية", icon: Heart, tone: "bg-success/10 text-success" },
 ] as const;
-
 
 export function AppShell({
   title,
@@ -26,53 +25,44 @@ export function AppShell({
   const { theme, toggleTheme, currentMonth, goPrevMonth, goNextMonth } = useStore();
 
   return (
-    <div dir="rtl" className="min-h-screen bg-background text-foreground pb-28">
-      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute -top-32 -right-24 h-80 w-80 rounded-full bg-primary/25 blur-3xl" />
-        <div className="absolute top-1/3 -left-20 h-72 w-72 rounded-full bg-info/25 blur-3xl" />
-        <div className="absolute bottom-0 right-1/3 h-64 w-64 rounded-full bg-warning/15 blur-3xl" />
-      </div>
-
-      <header className="sticky top-0 z-30 glass px-5 pt-6 pb-4">
-        <div className="mx-auto flex max-w-xl items-center justify-between">
+    <div dir="rtl" className="min-h-screen bg-background pb-28 text-foreground">
+      <header className="sticky top-0 z-30 border-b border-border/60 bg-background/90 px-5 py-4 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="truncate text-xl font-bold tracking-tight">{title}</h1>
-            {subtitle && <p className="mt-0.5 truncate text-xs text-muted-foreground">{subtitle}</p>}
+            <h1 className="truncate text-lg font-bold tracking-tight">{title}</h1>
+            {subtitle && <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{subtitle}</p>}
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <Link
               to="/settings"
-              className="grid h-10 w-10 place-items-center rounded-full bg-card/80 text-foreground/70 transition hover:text-foreground"
+              className="grid h-9 w-9 place-items-center rounded-xl border border-border/60 bg-card text-muted-foreground transition hover:text-foreground"
               aria-label="الإعدادات"
             >
-              <Settings className="h-5 w-5" />
+              <Settings className="h-4 w-4" strokeWidth={1.8} />
             </Link>
             <button
               onClick={toggleTheme}
-              className="grid h-10 w-10 place-items-center rounded-full bg-card/80 text-foreground/70 transition hover:text-foreground"
-              aria-label="الوضع"
+              className="grid h-9 w-9 place-items-center rounded-xl border border-border/60 bg-card text-muted-foreground transition hover:text-foreground"
+              aria-label={theme === "dark" ? "الوضع الفاتح" : "الوضع الداكن"}
             >
-              {theme === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+              {theme === "dark" ? <Sun className="h-4 w-4" strokeWidth={1.8} /> : <Moon className="h-4 w-4" strokeWidth={1.8} />}
             </button>
           </div>
         </div>
 
         {showMonth && (
-          <div className="mx-auto mt-4 flex max-w-xl items-center justify-between gap-2 rounded-full bg-card/70 p-1.5 shadow-soft">
+          <div className="mx-auto mt-3 flex max-w-xl items-center justify-between rounded-2xl border border-border/60 bg-card px-2 py-1.5">
             <button
               onClick={goPrevMonth}
-              className="grid h-9 w-9 place-items-center rounded-full bg-muted text-muted-foreground hover:text-foreground"
+              className="grid h-8 w-8 place-items-center rounded-xl text-muted-foreground transition hover:bg-muted hover:text-foreground"
               aria-label="الشهر السابق"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
-            <div className="text-center">
-              <p className="text-[10px] text-muted-foreground">شهر التخطيط 🗓️</p>
-              <p className="text-sm font-bold">{monthLabel(currentMonth)}</p>
-            </div>
+            <p className="text-sm font-bold">{monthLabel(currentMonth)}</p>
             <button
               onClick={goNextMonth}
-              className="grid h-9 w-9 place-items-center rounded-full gradient-primary text-primary-foreground shadow-soft"
+              className="grid h-8 w-8 place-items-center rounded-xl text-primary transition hover:bg-primary/10"
               aria-label="الشهر التالي"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -81,28 +71,23 @@ export function AppShell({
         )}
       </header>
 
-      <main className="mx-auto max-w-xl px-5 pt-6">{children}</main>
+      <main className="mx-auto max-w-xl px-5 pt-5">{children}</main>
 
-
-
-
-
-
-      <nav className="fixed bottom-4 left-1/2 z-40 -translate-x-1/2">
-        <div className="glass flex items-center gap-1 rounded-full px-2 py-2 shadow-elegant">
-          {nav.map(({ to, label, icon: Icon }) => {
+      <nav className="fixed bottom-3 left-1/2 z-40 w-[calc(100%-2rem)] max-w-md -translate-x-1/2" aria-label="التنقل الرئيسي">
+        <div className="glass grid grid-cols-4 rounded-[24px] p-1.5 shadow-elegant">
+          {nav.map(({ to, label, icon: Icon, tone }) => {
             const active = pathname === to || (to !== "/" && pathname.startsWith(to));
             return (
               <Link
                 key={to}
                 to={to}
-                className={`flex flex-col items-center gap-0.5 rounded-full px-3 py-2 text-[10px] font-medium transition ${
-                  active
-                    ? "gradient-primary text-primary-foreground shadow-soft"
-                    : "text-muted-foreground hover:text-foreground"
+                className={`flex flex-col items-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-semibold transition ${
+                  active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                <Icon className="h-5 w-5" />
+                <span className={`grid h-8 w-8 place-items-center rounded-xl ${active ? "bg-primary text-primary-foreground" : tone}`}>
+                  <Icon className="h-4 w-4" strokeWidth={1.8} />
+                </span>
                 <span className="whitespace-nowrap">{label}</span>
               </Link>
             );
@@ -114,13 +99,13 @@ export function AppShell({
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`glass rounded-3xl p-5 ${className}`}>{children}</div>;
+  return <div className={`glass rounded-[22px] p-4 ${className}`}>{children}</div>;
 }
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mt-6 mb-3 flex items-center justify-between">
-      <h2 className="text-base font-bold">{children}</h2>
+    <div className="mb-2.5 mt-5 flex items-center justify-between gap-3">
+      <h2 className="text-sm font-bold">{children}</h2>
       {action}
     </div>
   );
