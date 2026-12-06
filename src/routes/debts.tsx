@@ -12,6 +12,8 @@ export const Route = createFileRoute("/debts")({
       { name: "description", content: "تابع ديونك المستحقة والمسددة." },
       { property: "og:title", content: "الديون" },
       { property: "og:description", content: "إدارة الديون وتسديدها." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: DebtsPage,

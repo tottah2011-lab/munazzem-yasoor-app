@@ -13,9 +13,9 @@ import {
 export const Route = createFileRoute("/expenses")({
   head: () => ({
     meta: [
-      { title: "مركزي المالي — منظم مصاريفي" },
+      { title: "مصاريفي وخطتي — منظم مصاريفي" },
       { name: "description", content: "تقسيط، التزامات شهرية، ادخار، ورغبات الشراء في مكان واحد." },
-      { property: "og:title", content: "خزنة مصاريفي" },
+      { property: "og:title", content: "مصاريفي وخطتي — منظم مصاريفي" },
       { property: "og:description", content: "نظّمي أموالك: تقسيط، التزامات، ادخار، ورغبات." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

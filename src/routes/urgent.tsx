@@ -11,6 +11,8 @@ export const Route = createFileRoute("/urgent")({
       { name: "description", content: "تابع مصاريفك العاجلة كالإيجار والفواتير والوقود." },
       { property: "og:title", content: "المصاريف العاجلة" },
       { property: "og:description", content: "إدارة المصاريف العاجلة والفواتير الشهرية." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: UrgentPage,

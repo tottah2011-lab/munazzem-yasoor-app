@@ -133,10 +133,10 @@ function Wellness() {
   const wkFrom = weekStartOf(today);
   const moFrom = today.slice(0, 8) + "01";
   const autoGoals = [
-    { label: "تمارين الأسبوع 🏋️‍♀️", ...periodScore(["workouts"], wkFrom) },
-    { label: "قراءة وتطوير الشهر 📚", ...periodScore(["selfDev"], moFrom) },
-    { label: "عناية الأسبوع 🌸", ...periodScore(["skinWeekly", "hairWeekly"], wkFrom) },
-    { label: "عبادات الشهر 🤲", ...periodScore(["worship"], moFrom) },
+    { label: "تمارين الأسبوع", ...periodScore(["workouts"], wkFrom) },
+    { label: "قراءة وتطوير الشهر", ...periodScore(["selfDev"], moFrom) },
+    { label: "عناية الأسبوع", ...periodScore(["skinWeekly", "hairWeekly"], wkFrom) },
+    { label: "عبادات الشهر", ...periodScore(["worship"], moFrom) },
   ];
 
   const tabs: { key: TabKey; label: string; icon: typeof Sparkles; keys: WellnessListKey[]; color: string; soft: string }[] = [
@@ -258,31 +258,31 @@ function Wellness() {
       <div className="mt-4 space-y-1">
         {tab === "care" && (
           <>
-            <SectionTitle>العناية اليومية 🌸</SectionTitle>
+            <SectionTitle>العناية اليومية</SectionTitle>
             <div className="grid grid-cols-2 items-start gap-3">
-              <ChecklistSection compact title="للبشرة 🧴" icon={Smile} listKey="skinCare" items={wellness.skinCare ?? []} {...listProps} />
-              <ChecklistSection compact title="للشعر 💇‍♀️" icon={Sparkles} listKey="hairCare" items={wellness.hairCare ?? []} {...listProps} />
+              <ChecklistSection compact title="للبشرة" icon={Smile} listKey="skinCare" items={wellness.skinCare ?? []} {...listProps} />
+              <ChecklistSection compact title="للشعر" icon={Sparkles} listKey="hairCare" items={wellness.hairCare ?? []} {...listProps} />
             </div>
 
-            <SectionTitle>العناية الأسبوعية — الاثنين والخميس 🗓️</SectionTitle>
+            <SectionTitle>العناية الأسبوعية · الاثنين والخميس</SectionTitle>
             <div className="grid grid-cols-2 items-start gap-3">
-              <ChecklistSection compact title="للبشرة 🌷" icon={Smile} listKey="skinWeekly" items={wellness.skinWeekly ?? []} weekly
+              <ChecklistSection compact title="للبشرة" icon={Smile} listKey="skinWeekly" items={wellness.skinWeekly ?? []} weekly
                 onSetFreq={setWellnessItemFreq} onLog={logWellnessSession} onUndo={undoWellnessSession} {...listProps} />
-              <ChecklistSection compact title="للشعر 🪷" icon={Sparkles} listKey="hairWeekly" items={wellness.hairWeekly ?? []} weekly
+              <ChecklistSection compact title="للشعر" icon={Sparkles} listKey="hairWeekly" items={wellness.hairWeekly ?? []} weekly
                 onSetFreq={setWellnessItemFreq} onLog={logWellnessSession} onUndo={undoWellnessSession} {...listProps} />
             </div>
 
-            <ChecklistSection compact title="فيتاميناتي 💊" icon={Pill} listKey="vitamins" items={wellness.vitamins ?? []}
+            <ChecklistSection compact title="فيتاميناتي" icon={Pill} listKey="vitamins" items={wellness.vitamins ?? []}
               weekly showDates onSetFreq={setWellnessItemFreq} onLog={logWellnessSession} onUndo={undoWellnessSession} {...listProps} />
           </>
         )}
 
         {tab === "health" && (
           <>
-            <SectionTitle>نظامي الصحي 🌿</SectionTitle>
+            <SectionTitle>نظامي الصحي</SectionTitle>
             <div className="grid grid-cols-2 items-start gap-3">
-              <ChecklistSection compact title="جدول تمارين 🏋️‍♀️" icon={Dumbbell} listKey="workouts" items={wellness.workouts ?? []} {...listProps} />
-              <ChecklistSection compact title="جدول غذائي 🥗" icon={Flame} listKey="meals" items={wellness.meals ?? []} {...listProps} />
+              <ChecklistSection compact title="التمارين" icon={Dumbbell} listKey="workouts" items={wellness.workouts ?? []} {...listProps} />
+              <ChecklistSection compact title="الغذاء" icon={Flame} listKey="meals" items={wellness.meals ?? []} {...listProps} />
             </div>
           </>
         )}
@@ -290,17 +290,17 @@ function Wellness() {
         {tab === "work" && (
           <>
             <div className="grid grid-cols-2 items-start gap-3 pt-3">
-              <ChecklistSection compact title="أفق للخدمات 💻" icon={Laptop} listKey="onlineWork" items={wellness.onlineWork ?? []} {...listProps} />
-              <ChecklistSection compact title="العبادات 🤲" icon={HeartPulse} listKey="worship" items={wellness.worship ?? []} {...listProps} />
+              <ChecklistSection compact title="أفق للخدمات" icon={Laptop} listKey="onlineWork" items={wellness.onlineWork ?? []} {...listProps} />
+              <ChecklistSection compact title="العبادات" icon={HeartPulse} listKey="worship" items={wellness.worship ?? []} {...listProps} />
             </div>
-            <ChecklistSection compact title="تطوير الذات 📚" icon={Award} listKey="selfDev" items={wellness.selfDev ?? []} {...listProps} />
+            <ChecklistSection compact title="تطوير الذات" icon={Award} listKey="selfDev" items={wellness.selfDev ?? []} {...listProps} />
           </>
         )}
 
         {tab === "soul" && (
           <>
             <JournalSection entries={wellness.journal ?? []} onSave={saveJournalEntry} onRemove={removeJournalEntry} />
-            <ChecklistSection compact title="مشاكل أبغى أحلها 💗" icon={HeartPulse} listKey="concerns" items={wellness.concerns ?? []} {...listProps} />
+            <ChecklistSection compact title="مشاكل أريد حلها" icon={HeartPulse} listKey="concerns" items={wellness.concerns ?? []} {...listProps} />
           </>
         )}
       </div>
@@ -324,9 +324,9 @@ function MiniMetric({
   onChange: (v: number) => void;
 }) {
   return (
-    <div className="min-w-[92px] flex-1 rounded-2xl border border-border/60 bg-card/70 p-2 text-center shadow-soft">
-      <div className={`mx-auto grid h-7 w-7 place-items-center rounded-full ${toneClass[tone]}`}>
-        <Icon className="h-3.5 w-3.5" />
+    <div className="min-w-[88px] flex-1 rounded-2xl border border-border/60 bg-card p-2 text-center shadow-soft">
+      <div className={`mx-auto grid h-7 w-7 place-items-center rounded-lg ${toneClass[tone]}`}>
+        <Icon className="h-3.5 w-3.5" strokeWidth={1.8} />
       </div>
       <p className="mt-1 text-[10px] text-muted-foreground">{label}</p>
       <p className="text-sm font-black leading-tight">{value}</p>
@@ -375,7 +375,7 @@ function JournalSection({
 
   return (
     <>
-      <SectionTitle>وش أحزنني / وش فرّحني 📝</SectionTitle>
+      <SectionTitle>ما فرحني وما أحزنني</SectionTitle>
       <Card className="space-y-2 p-3">
         <input
           type="date"
@@ -484,7 +484,7 @@ function ChecklistSection({
         action={
           <button
             onClick={() => { setEditMode((v) => !v); setEditingId(null); }}
-            className={`grid h-8 w-8 place-items-center rounded-full text-xs font-medium transition ${
+            className={`grid h-8 w-8 place-items-center rounded-xl text-xs font-medium transition ${
               editMode ? "gradient-primary text-primary-foreground" : "bg-muted text-muted-foreground"
             }`}
             aria-label="تحرير"

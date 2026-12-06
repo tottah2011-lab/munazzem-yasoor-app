@@ -9,8 +9,8 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "الرئيسية — منظم مصاريفي" },
-      { name: "description", content: "لوحة تحكم شهرية شاملة لدخلك والتزاماتك وتقسيطك." },
-      { property: "og:title", content: "منظم مصاريفي 💖" },
+      { name: "description", content: "ملخص هادئ وواضح لدخلك والتزاماتك وتقدمك الشهري." },
+      { property: "og:title", content: "الرئيسية — منظم مصاريفي" },
       { property: "og:description", content: "لوحة تحكم شهرية شاملة لأموالك." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -272,192 +272,145 @@ function Dashboard() {
       </Link>
 
 
-      {/* 🎉 أقساط مكتملة */}
       {doneInstallments.length > 0 && (
-        <div className="relative mt-4 overflow-hidden rounded-3xl gradient-primary p-5 text-primary-foreground shadow-elegant">
-          <div className="absolute -top-8 -right-6 h-28 w-28 rounded-full bg-white/15 blur-2xl" />
-          <div className="absolute -bottom-10 -left-8 h-32 w-32 rounded-full bg-white/10 blur-2xl" />
-          <div className="flex items-center gap-2">
-            <PartyPopper className="h-5 w-5" />
-            <p className="text-sm font-black">مبروك! قفلتِ قسط كامل 🎉</p>
+        <Card className="mt-4 border-success/20 bg-success/5">
+          <div className="flex items-center gap-2 text-success">
+            <Check className="h-4 w-4" />
+            <p className="text-sm font-bold">اكتمل {doneInstallments.length} تقسيط</p>
           </div>
-          <p className="mt-1 text-xs opacity-90">
-            خلّصتِ {doneInstallments.length} قسط بالكامل — التزامك يستاهل احتفال 💗
-          </p>
           <div className="mt-3 space-y-2">
             {doneInstallments.map((x) => (
-              <div key={x.id} className="flex items-center justify-between rounded-2xl bg-white/15 px-3 py-2 text-xs">
+              <div key={x.id} className="flex items-center justify-between rounded-2xl bg-card px-3 py-2 text-xs">
                 <div className="min-w-0">
                   <p className="truncate font-bold">{x.name}</p>
-                  <p className="opacity-90">
-                    {x.installment!.monthsTotal} شهر × {formatSAR(x.amount)}
-                  </p>
+                  <p className="text-muted-foreground">{x.installment!.monthsTotal} شهر × {formatSAR(x.amount)}</p>
                 </div>
-                <div className="shrink-0 text-left">
-                  <p className="font-black">{formatSAR(x.amount * x.installment!.monthsTotal)}</p>
-                  <p className="opacity-90">مسدّد بالكامل ✅</p>
-                </div>
+                <p className="shrink-0 font-bold text-success">مسدد بالكامل</p>
               </div>
             ))}
           </div>
-        </div>
+        </Card>
       )}
 
-      {/* Stat grid */}
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <StatCard label="تقسيط (شهريًا)" value={formatSAR(totals.installmentMonthly)} icon={CalendarClock} to="/expenses" tone="from-info/20 to-info/5" />
-        <StatCard label="التزامات شهرية" value={formatSAR(totals.commitmentsTotal)} icon={Wallet} to="/expenses" tone="from-primary/20 to-primary/5" />
-        <StatCard label="صرف طارئ" value={formatSAR(totals.emergencyTotal)} icon={Zap} to="/expenses" tone="from-warning/20 to-warning/5" />
-        <StatCard label={alinmaLeft > 0 ? "متبقي سداد الإنماء" : "سداد الإنماء ✅"} value={formatSAR(alinmaLeft)} icon={PiggyBank} to="/expenses" tone="from-success/20 to-success/5" />
+        <StatCard label="التقسيط الشهري" value={formatSAR(totals.installmentMonthly)} icon={CalendarClock} to="/expenses" tone="bg-info/10 text-info" />
+        <StatCard label="التزامات شهرية" value={formatSAR(totals.commitmentsTotal)} icon={Wallet} to="/expenses" tone="bg-primary/10 text-primary" />
+        <StatCard label="صرف طارئ" value={formatSAR(totals.emergencyTotal)} icon={Zap} to="/expenses" tone="bg-warning/10 text-warning" />
+        <StatCard label="متبقي سداد الإنماء" value={formatSAR(alinmaLeft)} icon={PiggyBank} to="/expenses" tone="bg-success/10 text-success" />
       </div>
 
-      {/* 💜 المصاريف المدفوعة */}
-      <SectionTitle>إجمالي المصاريف المدفوعة 🧾</SectionTitle>
-      <div
-        className={`rounded-3xl border p-4 ${
-          monthExpenses.over
-            ? "border-destructive/40 bg-destructive/10"
-            : "border-info/30 bg-gradient-to-br from-info/15 via-secondary/10 to-accent/10"
-        }`}
-      >
-        <div className="flex items-end justify-between">
+      <SectionTitle>المصاريف المدفوعة</SectionTitle>
+      <Card className={monthExpenses.over ? "border-destructive/30 bg-destructive/5" : ""}>
+        <div className="flex items-end justify-between gap-3">
           <div>
-            <p className="text-[11px] text-muted-foreground">المدفوع فعليًا في {monthLabel(currentMonth)}</p>
-            <p className={`text-3xl font-black ${monthExpenses.over ? "text-destructive" : "text-info"}`}>
-              {formatSAR(monthExpenses.total)}
-            </p>
+            <p className="text-[11px] text-muted-foreground">المدفوع في {monthLabel(currentMonth)}</p>
+            <p className={`mt-1 text-2xl font-black ${monthExpenses.over ? "text-destructive" : "text-info"}`}>{formatSAR(monthExpenses.total)}</p>
           </div>
-
-          <span
-            className={`rounded-full px-3 py-1 text-[11px] font-bold ${
-              monthExpenses.over ? "bg-destructive/20 text-destructive" : "bg-info/20 text-info"
-            }`}
-          >
-            {monthExpenses.over ? "تجاوزتِ الدخل ⚠️" : "ضمن الدخل ✅"}
+          <span className={`rounded-full px-3 py-1 text-[10px] font-bold ${monthExpenses.over ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success"}`}>
+            {monthExpenses.over ? "تجاوز الدخل" : "ضمن الدخل"}
           </span>
         </div>
-
         {monthExpenses.rows.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">ما فيه مصاريف مدفوعة هالشهر ✨</p>
+          <p className="py-4 text-center text-xs text-muted-foreground">لا توجد مصاريف مدفوعة هذا الشهر.</p>
         ) : (
-          <ul className="mt-3 space-y-2">
-            {monthExpenses.rows.map((r) => (
-              <li key={r.id} className="flex items-center justify-between gap-2 rounded-2xl bg-card/70 px-3 py-2">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold">{r.name}</p>
-                  <p className="mt-0.5 text-[10px] text-muted-foreground">
-                    {r.date || "بدون تاريخ"} • {r.kind}
-                  </p>
-                </div>
-                <p className={`shrink-0 text-sm font-black ${monthExpenses.over ? "text-destructive" : ""}`}>
-                  {formatSAR(r.amount)}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <SectionTitle>مصروف الأسبوع 🗓️</SectionTitle>
-      <Card className={`border ${weekly.over ? "border-destructive/30 bg-destructive/5" : "border-success/20 bg-success/5"}`}>
-        <div className="flex items-end justify-between">
-          <div>
-            <p className="text-[11px] text-muted-foreground">حدّك الأسبوعي</p>
-            <p className="text-2xl font-black">{formatSAR(weekly.allowance)}</p>
-          </div>
-          <div className="text-left">
-            <p className="text-[11px] text-muted-foreground">صرفتِ هالأسبوع</p>
-            <p className={`text-lg font-bold ${weekly.over ? "text-destructive" : "text-success"}`}>{formatSAR(weekly.spent)}</p>
-          </div>
-        </div>
-        <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-muted">
-          <div
-            className={`h-full rounded-full transition-all ${weekly.over ? "bg-destructive" : "bg-success"}`}
-            style={{ width: `${weekly.pct}%` }}
-          />
-        </div>
-        <p className={`mt-2 text-xs ${weekly.over ? "text-destructive" : "text-muted-foreground"}`}>
-          {weekly.over
-            ? `تجاوزتِ حدّك بـ ${formatSAR(weekly.spent - weekly.allowance)} — خفّفي شوي 💗`
-            : `باقي لك ${formatSAR(weekly.allowance - weekly.spent)} لين نهاية الأسبوع ✨ (${weekly.weeksLeft} أسبوع متبقي بالشهر)`}
-        </p>
-      </Card>
-
-      <SectionTitle>نسبة التقدم ⚡</SectionTitle>
-      <Card className="grid grid-cols-4 gap-2">
-        {progress.map((p) => (
-          <MiniRing key={p.label} label={p.label} pct={p.pct} color={p.color} emoji={p.emoji} />
-        ))}
-      </Card>
-
-
-      <SectionTitle>توزيع المصاريف 🎨</SectionTitle>
-      <Card>
-        {pieData.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">لا توجد بيانات لعرضها بعد.</p>
-        ) : (
-          <div className="flex items-center gap-3">
-            <div className="h-40 w-40 shrink-0">
-              <ResponsiveContainer>
-                <PieChart>
-                  <Pie data={pieData} dataKey="value" innerRadius={40} outerRadius={65} paddingAngle={3}>
-                    {pieData.map((d, i) => <Cell key={i} fill={d.color} />)}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 12, fontSize: 12 }}
-                    formatter={(v: number) => formatSAR(v)}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <ul className="flex-1 space-y-2 text-sm">
-              {pieData.map((d) => (
-                <li key={d.name} className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: d.color }} />
-                    <span className="truncate text-muted-foreground">{d.name}</span>
+          <details className="mt-3 border-t border-border/60 pt-3">
+            <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">عرض القائمة ({monthExpenses.rows.length})</summary>
+            <ul className="mt-3 space-y-2">
+              {monthExpenses.rows.map((r) => (
+                <li key={r.id} className="flex items-center justify-between gap-2 rounded-xl bg-muted/40 px-3 py-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold">{r.name}</p>
+                    <p className="mt-0.5 text-[10px] text-muted-foreground">{r.date || "بدون تاريخ"} · {r.kind}</p>
                   </div>
-                  <span className="shrink-0 font-semibold">{formatSAR(d.value)}</span>
+                  <p className={`shrink-0 text-xs font-bold ${monthExpenses.over ? "text-destructive" : ""}`}>{formatSAR(r.amount)}</p>
                 </li>
               ))}
             </ul>
-          </div>
+          </details>
         )}
       </Card>
 
-      <SectionTitle>المستشار الذكي 💬</SectionTitle>
-      <div className="space-y-2">
-        {tips.map((t, i) => (
-          <Card key={i} className="flex items-start gap-3">
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted">
-              <t.icon className={`h-5 w-5 ${t.tone}`} />
-            </div>
-            <p className="pt-1.5 text-sm leading-relaxed">{t.text}</p>
-          </Card>
-        ))}
-      </div>
-
-      {/* 🎀 بطاقة اليوم — مفاجأة تتبدّل كل يوم */}
-      <SectionTitle>بطاقة اليوم 🎀</SectionTitle>
-      <div className="group relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/10 via-accent/10 to-secondary/10 p-5">
-        <span className="pointer-events-none absolute -top-6 -left-4 select-none text-6xl opacity-15 transition-transform duration-500 group-hover:rotate-12">
-          {dailyCard.emoji}
-        </span>
-        <div className="relative flex items-start gap-3">
-          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-card/70 text-xl shadow-soft">
-            {dailyCard.emoji}
+      <SectionTitle>مصروف الأسبوع</SectionTitle>
+      <Card className={weekly.over ? "border-destructive/30 bg-destructive/5" : ""}>
+        <div className="flex items-end justify-between">
+          <div>
+            <p className="text-[11px] text-muted-foreground">حدك الأسبوعي</p>
+            <p className="text-xl font-black">{formatSAR(weekly.allowance)}</p>
           </div>
-          <div className="min-w-0">
-            <p className="text-sm font-black text-primary">{dailyCard.title}</p>
-            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{dailyCard.text}</p>
+          <div className="text-left">
+            <p className="text-[11px] text-muted-foreground">مصروف الأسبوع</p>
+            <p className={`text-base font-bold ${weekly.over ? "text-destructive" : "text-success"}`}>{formatSAR(weekly.spent)}</p>
           </div>
         </div>
-      </div>
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
+          <div className={`h-full rounded-full ${weekly.over ? "bg-destructive" : "bg-success"}`} style={{ width: `${weekly.pct}%` }} />
+        </div>
+        <p className={`mt-2 text-[11px] ${weekly.over ? "text-destructive" : "text-muted-foreground"}`}>
+          {weekly.over ? `تجاوزتِ الحد بـ ${formatSAR(weekly.spent - weekly.allowance)}` : `باقي لك ${formatSAR(weekly.allowance - weekly.spent)} هذا الأسبوع`}
+        </p>
+      </Card>
 
+      <SectionTitle>التقدم</SectionTitle>
+      <Card className="grid grid-cols-5 gap-1 px-2">
+        {progress.map((p) => <MiniRing key={p.label} label={p.label} pct={p.pct} color={p.color} />)}
+      </Card>
 
-      <p className={`mt-6 text-center text-xs ${remainingTone}`}>
-        الرصيد المتوقع حتى نهاية الشهر: <span className="font-bold">{formatSAR(totals.remaining)}</span>
-      </p>
+      <details className="mt-5 rounded-[22px] border border-border/70 bg-card px-4 py-3">
+        <summary className="cursor-pointer text-xs font-bold text-muted-foreground">تفاصيل إضافية</summary>
+        <div className="pb-1">
+          <SectionTitle>توزيع المصاريف</SectionTitle>
+          <Card className="shadow-none">
+            {pieData.length === 0 ? (
+              <p className="py-6 text-center text-xs text-muted-foreground">لا توجد بيانات لعرضها بعد.</p>
+            ) : (
+              <div className="flex items-center gap-3">
+                <div className="h-32 w-32 shrink-0">
+                  <ResponsiveContainer>
+                    <PieChart>
+                      <Pie data={pieData} dataKey="value" innerRadius={32} outerRadius={52} paddingAngle={3}>
+                        {pieData.map((d, i) => <Cell key={i} fill={d.color} />)}
+                      </Pie>
+                      <Tooltip contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 12, fontSize: 12 }} formatter={(v: number) => formatSAR(v)} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <ul className="flex-1 space-y-2 text-xs">
+                  {pieData.map((d) => (
+                    <li key={d.name} className="flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: d.color }} />
+                        <span className="truncate text-muted-foreground">{d.name}</span>
+                      </div>
+                      <span className="shrink-0 font-semibold">{formatSAR(d.value)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </Card>
+
+          <SectionTitle>المستشار الذكي</SectionTitle>
+          <div className="space-y-2">
+            {tips.map((t, i) => (
+              <Card key={i} className="flex items-start gap-3 p-3 shadow-none">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-muted">
+                  <t.icon className={`h-4 w-4 ${t.tone}`} />
+                </span>
+                <p className="pt-1 text-xs leading-relaxed">{t.text}</p>
+              </Card>
+            ))}
+          </div>
+
+          <SectionTitle>بطاقة اليوم</SectionTitle>
+          <div className="flex items-start gap-3 rounded-2xl bg-primary/5 p-4">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-card text-lg">{dailyCard.emoji}</span>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-primary">{dailyCard.title}</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{dailyCard.text}</p>
+            </div>
+          </div>
+        </div>
+      </details>
     </AppShell>
   );
 }
@@ -466,20 +419,17 @@ function StatCard({
   label, value, icon: Icon, to, tone,
 }: { label: string; value: string; icon: typeof Wallet; to: string; tone: string }) {
   return (
-    <Link to={to} className={`glass rounded-3xl bg-gradient-to-br ${tone} p-4 transition hover:scale-[1.02]`}>
-      <div className="flex items-center justify-between">
-        <div className="grid h-9 w-9 place-items-center rounded-full bg-card/80">
-          <Icon className="h-4.5 w-4.5" />
-        </div>
-        <ArrowLeft className="h-4 w-4 text-muted-foreground" />
+    <Link to={to} className="glass rounded-[22px] p-4 transition hover:border-primary/30">
+      <div className={`grid h-9 w-9 place-items-center rounded-xl ${tone}`}>
+        <Icon className="h-4 w-4" strokeWidth={1.8} />
       </div>
       <p className="mt-3 text-[11px] text-muted-foreground">{label}</p>
-      <p className="mt-0.5 text-lg font-bold">{value}</p>
+      <p className="mt-0.5 text-base font-bold">{value}</p>
     </Link>
   );
 }
 
-function MiniRing({ label, pct, color, emoji }: { label: string; pct: number; color: string; emoji: string }) {
+function MiniRing({ label, pct, color }: { label: string; pct: number; color: string }) {
   const r = 20;
   const c = 2 * Math.PI * r;
   const dash = (Math.min(100, Math.max(0, pct)) / 100) * c;
@@ -495,7 +445,7 @@ function MiniRing({ label, pct, color, emoji }: { label: string; pct: number; co
         </svg>
         <span className="absolute inset-0 grid place-items-center text-[11px] font-bold">{pct}%</span>
       </div>
-      <p className="text-center text-[10px] leading-tight text-muted-foreground">{emoji} {label}</p>
+      <p className="text-center text-[9px] leading-tight text-muted-foreground">{label}</p>
     </div>
   );
 }

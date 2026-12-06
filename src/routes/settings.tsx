@@ -10,6 +10,8 @@ export const Route = createFileRoute("/settings")({
       { name: "description", content: "تعديل الدخل الشهري والنسخ الاحتياطي." },
       { property: "og:title", content: "الإعدادات" },
       { property: "og:description", content: "تخصيص التطبيق حسب احتياجاتك." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: SettingsPage,

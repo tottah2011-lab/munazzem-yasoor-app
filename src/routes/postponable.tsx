@@ -12,6 +12,8 @@ export const Route = createFileRoute("/postponable")({
       { name: "description", content: "قائمة المصاريف الاختيارية التي يمكن تأجيلها." },
       { property: "og:title", content: "المصاريف القابلة للتأجيل" },
       { property: "og:description", content: "نظّم مصاريفك الاختيارية." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: PostponablePage,

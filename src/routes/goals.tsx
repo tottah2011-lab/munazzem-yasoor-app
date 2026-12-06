@@ -10,7 +10,7 @@ export const Route = createFileRoute("/goals")({
     meta: [
       { title: "أهداف 2027 — منظم مصاريفي" },
       { name: "description", content: "أحلامي وأهدافي لسنة 2027 بروح وحياة: مالي، صحة، روح، عمل وحياة." },
-      { property: "og:title", content: "أهداف 2027 💫" },
+      { property: "og:title", content: "أهداف 2027 — منظم مصاريفي" },
       { property: "og:description", content: "كل حلم له مكان، وكل خطوة تُحتسب." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -102,7 +102,7 @@ function GoalsPage() {
       {showForm && <GoalForm onSubmit={(g) => { addGoal2027(g); setShowForm(false); }} onCancel={() => setShowForm(false)} />}
 
       <div className="mt-3 space-y-2">
-        {list.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">ما فيه أهداف هنا بعد 🌷</p>}
+        {list.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">لا توجد أهداف هنا بعد.</p>}
         {list.map((g) => (
           <GoalCard
             key={g.id}
@@ -128,11 +128,11 @@ function GoalCard({
   return (
     <Card className={goal.done ? "opacity-70" : ""}>
       <div className="flex items-start gap-3">
-        <button
-          onClick={onToggle}
-          className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-xl transition ${
-            goal.done ? "bg-success text-success-foreground" : "bg-muted"
-          }`}
+          <button
+            onClick={onToggle}
+            className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl text-lg transition ${
+              goal.done ? "bg-success text-success-foreground" : "bg-primary/10"
+            }`}
           aria-label="تحقق الهدف"
         >
           {goal.done ? <Check className="h-5 w-5" /> : goal.icon}
