@@ -51,8 +51,8 @@ export function IncomeAndBudgetFrame() {
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <Row label="الدخل المتوقع" value={formatSAR(budget.expectedIncome)} />
-        <Row label="المستلم فعليًا" value={formatSAR(budget.receivedIncome)} tone="text-success" />
+        <Row label="الدخل الأساسي" value={formatSAR(budget.expectedIncome)} />
+        <Row label="سداد الإنماء" value={formatSAR(budget.alinmaPaidThisMonth)} />
         <Row label="التقسيط" value={formatSAR(budget.installmentsMonthly)} />
         <Row label="الالتزامات" value={formatSAR(budget.commitmentsTotal)} />
       </div>
@@ -62,7 +62,7 @@ export function IncomeAndBudgetFrame() {
           <div className={`h-full rounded-full ${budget.remaining < 0 ? "bg-destructive" : "gradient-primary"}`} style={{ width: `${budget.usedPct}%` }} />
         </div>
         <div className="mt-2 flex items-center justify-between">
-          <span className="text-xs text-muted-foreground">المتبقي من دخلك</span>
+          <span className="text-xs text-muted-foreground">مصروفك الشهري المتبقي</span>
           <span className={`text-lg font-black ${remainingTone}`}>{formatSAR(budget.remaining)}</span>
         </div>
       </div>
@@ -82,13 +82,12 @@ export function IncomeAndBudgetFrame() {
         <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">تفاصيل الميزانية والتوقعات</summary>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Row label="نزل حتى اليوم" value={formatSAR(budget.arrivedIncome)} />
-          <Row label="صرف طارئ" value={formatSAR(budget.emergencyTotal)} tone="text-warning" />
-          <Row label="سداد الإنماء" value={formatSAR(budget.alinmaPaidThisMonth)} />
+          <Row label="المستلم فعليًا" value={formatSAR(budget.receivedIncome)} tone="text-success" />
           <Row label="ادخار الأحلام" value={formatSAR(budget.goalsMonthly)} tone="text-info" />
           <Row label="سحوبات الإنماء" value={formatSAR(withdrawalsTotal)} tone="text-destructive" />
           <Row label="الدخل الإضافي" value={formatSAR(budget.extrasTotal)} tone="text-success" />
         </div>
-        <p className="mt-3 text-[10px] text-muted-foreground">الدخل الإضافي ادخار منفصل ولا يدخل ضمن المصاريف.</p>
+        <p className="mt-3 text-[10px] text-muted-foreground">الدخل الإضافي وادخار الأحلام لا يدخلان في حساب المصروف الشهري.</p>
         <p className="mb-2 mt-4 text-xs font-semibold">توقع الدخل القادم</p>
         <div className="flex gap-2 overflow-x-auto pb-1">
           {incomeForecast.map((f) => (
@@ -566,18 +565,14 @@ function PlanItemCard({
 
 export function SurplusSection() {
   const {
-    totalIncome, urgent, dailyExpenses, monthlyPlan, surplusEntries, surplusTotal,
+    budget, surplusEntries, surplusTotal,
     extrasTotal, saveSurplus, removeSurplus, currentMonth,
   } = useStore();
   const [note, setNote] = useState("");
   const [custom, setCustom] = useState("");
   const [pending, setPending] = useState<number | null>(null);
 
-  const spent =
-    urgent.reduce((a, b) => a + b.amount, 0) +
-    dailyExpenses.reduce((a, b) => a + b.amount, 0) +
-    monthlyPlan.reduce((a, b) => a + (b.spent || 0), 0);
-  const surplus = Math.max(0, Math.round(totalIncome - spent));
+  const surplus = Math.max(0, Math.round(budget.remaining));
   const savedThisMonth = surplusEntries
     .filter((e) => e.month === currentMonth)
     .reduce((a, b) => a + b.amount, 0);
@@ -604,7 +599,7 @@ export function SurplusSection() {
 
       <Card className="mt-3 space-y-3">
         <p className="text-xs text-muted-foreground">
-          الفائض ما ينتقل تلقائيًا — أنتِ اللي تقررين وين يروح 💗
+          الفائض هو المتبقي بعد التقسيط والالتزامات وسداد الإنماء — وأنتِ تقررين وين يروح.
         </p>
         <Input label="ملاحظة (اختياري)" value={note} onChange={setNote} placeholder="مثال: فائض ديسمبر" />
         <div className="flex items-center gap-2">

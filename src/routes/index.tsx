@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
-import { AlertCircle, ArrowLeft, CalendarClock, CalendarX2, Check, Gift, Heart, PiggyBank, Sparkles, Wallet, Zap } from "lucide-react";
+import { AlertCircle, ArrowLeft, CalendarClock, CalendarX2, Check, Gift, Heart, PiggyBank, Sparkles, Wallet } from "lucide-react";
 import { AppShell, Card, SectionTitle } from "@/components/AppShell";
-import { formatSAR, freqTarget, isDoneToday, isThisWeek, monthLabel, useStore, type WellnessItem } from "@/lib/store";
+import { formatSAR, freqTarget, isDoneToday, monthLabel, useStore, type WellnessItem } from "@/lib/store";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -21,8 +21,8 @@ export const Route = createFileRoute("/")({
 
 function Dashboard() {
   const {
-    income, totalIncome, extrasTotal, urgent, dailyExpenses, currentMonth, rewardClaimed,
-    isLate, daysLate, paymentDueDate, alinmaSavings, monthlyPlan, incomeSources, toggleIncomeReceived, wellness,
+    income, totalIncome, extrasTotal, urgent, currentMonth, rewardClaimed,
+    isLate, daysLate, paymentDueDate, alinmaSavings, monthlyPlan, incomeSources, toggleIncomeReceived, wellness, budget,
   } = useStore();
 
   const alinmaPaid = alinmaSavings.payments.reduce((s, p) => s + p.amount, 0);
@@ -32,37 +32,30 @@ function Dashboard() {
 
   const totals = useMemo(() => {
     const installments = urgent.filter((x) => x.installment && x.installment.monthsTotal > 0);
-    const commitments = urgent.filter((x) => !x.installment || x.installment.monthsTotal === 0);
-    const installmentMonthly = installments.reduce((s, e) => s + e.amount, 0);
     const installmentLeft = installments.reduce(
       (s, e) => s + Math.max(0, e.installment!.monthsTotal - e.installment!.monthsPaid) * e.amount,
       0,
     );
-    const commitmentsTotal = commitments.reduce((s, e) => s + e.amount, 0);
-    const emergencyTotal = dailyExpenses.reduce((s, e) => s + e.amount, 0);
-    const randomTotal = dailyExpenses.filter((d) => d.mistake).reduce((s, e) => s + e.amount, 0);
-    // الرغبات لا تُحسب من الدخل، والدخل الإضافي يُعتبر ادخارًا
-    const spend = installmentMonthly + commitmentsTotal + emergencyTotal;
-    const remaining = totalIncome - spend;
-    const usedPct = Math.min(100, Math.round((spend / Math.max(totalIncome, 1)) * 100));
     return {
-      installmentMonthly, installmentLeft, commitmentsTotal, emergencyTotal, randomTotal, remaining, usedPct,
+      installmentMonthly: budget.installmentsMonthly,
+      installmentLeft,
+      commitmentsTotal: budget.commitmentsTotal,
+      remaining: budget.remaining,
+      usedPct: budget.usedPct,
     };
-  }, [totalIncome, urgent, dailyExpenses]);
+  }, [urgent, budget]);
 
   const pieData = [
     { name: "تقسيط", value: totals.installmentMonthly, color: "var(--chart-1)" },
     { name: "التزامات", value: totals.commitmentsTotal, color: "var(--chart-2)" },
-    { name: "صرف طارئ", value: totals.emergencyTotal, color: "var(--chart-4)" },
+    { name: "سداد الإنماء", value: budget.alinmaPaidThisMonth, color: "var(--chart-4)" },
     { name: "المتبقي", value: Math.max(0, totals.remaining), color: "var(--chart-3)" },
   ].filter((d) => d.value > 0);
 
   const tips: { icon: typeof Sparkles; text: string; tone: string }[] = [];
   if (isLate)
     tips.push({ icon: CalendarX2, text: `تأخرتِ ${daysLate} يوم عن موعد السداد (1 من الشهر) — سدّدي التزاماتك اليوم 💗`, tone: "text-destructive" });
-  if (totals.remaining < 0) tips.push({ icon: AlertCircle, text: "تجاوزتِ ميزانيتك! قلّلي من الصرف العشوائي.", tone: "text-destructive" });
-  if (totals.randomTotal > 0)
-    tips.push({ icon: Zap, text: `عندك ${formatSAR(totals.randomTotal)} صرف عشوائي هالشهر — راقبيه ✨`, tone: "text-warning" });
+  if (totals.remaining < 0) tips.push({ icon: AlertCircle, text: "التزاماتك أكبر من دخلك الأساسي هذا الشهر، راجعي المبالغ المتبقية.", tone: "text-destructive" });
   if (urgent.some((u) => !u.paid))
     tips.push({ icon: Wallet, text: "لديك التزامات غير مدفوعة، ابدئي بها أولًا.", tone: "text-primary" });
   if (rewardClaimed)
@@ -86,16 +79,6 @@ function Dashboard() {
       { label: "الخطة", pct: pctOf(planSpent, planBudget), color: "var(--chart-1)" },
     ];
   }, [urgent, monthlyPlan, totals, alinmaPaid, alinmaSavings.total, extrasTotal, totalIncome]);
-
-  const weekly = useMemo(() => {
-    const now = new Date();
-    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-    const weeksLeft = Math.max(1, Math.ceil((daysInMonth - now.getDate() + 1) / 7));
-    const allowance = Math.max(0, Math.round(totals.remaining / weeksLeft));
-    const spent = dailyExpenses.filter((d) => isThisWeek(d.date)).reduce((s, d) => s + d.amount, 0);
-    const pct = Math.min(100, Math.round((spent / Math.max(allowance, 1)) * 100));
-    return { allowance, spent, pct, weeksLeft, over: spent > allowance };
-  }, [totals.remaining, dailyExpenses]);
 
   const doneInstallments = useMemo(
     () =>
@@ -161,17 +144,10 @@ function Dashboard() {
           amount: u.amount,
           kind: u.installment && u.installment.monthsTotal > 0 ? "قسط مدفوع" : "التزام مدفوع",
         })),
-      ...dailyExpenses.map((d) => ({
-        id: d.id,
-        name: d.name,
-        date: d.date,
-        amount: d.amount,
-        kind: d.mistake ? "صرف عشوائي" : "صرف طارئ",
-      })),
     ].sort((a, b) => (a.date < b.date ? 1 : -1));
     const total = rows.reduce((s, r) => s + r.amount, 0);
     return { rows, total, over: total > totalIncome };
-  }, [urgent, dailyExpenses, totalIncome]);
+  }, [urgent, totalIncome]);
 
 
 
@@ -293,9 +269,7 @@ function Dashboard() {
       )}
 
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <StatCard label="التقسيط الشهري" value={formatSAR(totals.installmentMonthly)} icon={CalendarClock} to="/expenses" tone="bg-info/10 text-info" />
-        <StatCard label="التزامات شهرية" value={formatSAR(totals.commitmentsTotal)} icon={Wallet} to="/expenses" tone="bg-primary/10 text-primary" />
-        <StatCard label="صرف طارئ" value={formatSAR(totals.emergencyTotal)} icon={Zap} to="/expenses" tone="bg-warning/10 text-warning" />
+        <StatCard label="التقسيط والالتزامات" value={formatSAR(totals.installmentMonthly + totals.commitmentsTotal)} icon={Wallet} to="/expenses" tone="bg-primary/10 text-primary" />
         <StatCard label="متبقي سداد الإنماء" value={formatSAR(alinmaLeft)} icon={PiggyBank} to="/expenses" tone="bg-success/10 text-success" />
       </div>
 
@@ -328,26 +302,6 @@ function Dashboard() {
             </ul>
           </details>
         )}
-      </Card>
-
-      <SectionTitle>مصروف الأسبوع</SectionTitle>
-      <Card className={weekly.over ? "border-destructive/30 bg-destructive/5" : ""}>
-        <div className="flex items-end justify-between">
-          <div>
-            <p className="text-[11px] text-muted-foreground">حدك الأسبوعي</p>
-            <p className="text-xl font-black">{formatSAR(weekly.allowance)}</p>
-          </div>
-          <div className="text-left">
-            <p className="text-[11px] text-muted-foreground">مصروف الأسبوع</p>
-            <p className={`text-base font-bold ${weekly.over ? "text-destructive" : "text-success"}`}>{formatSAR(weekly.spent)}</p>
-          </div>
-        </div>
-        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
-          <div className={`h-full rounded-full ${weekly.over ? "bg-destructive" : "bg-success"}`} style={{ width: `${weekly.pct}%` }} />
-        </div>
-        <p className={`mt-2 text-[11px] ${weekly.over ? "text-destructive" : "text-muted-foreground"}`}>
-          {weekly.over ? `تجاوزتِ الحد بـ ${formatSAR(weekly.spent - weekly.allowance)}` : `باقي لك ${formatSAR(weekly.allowance - weekly.spent)} هذا الأسبوع`}
-        </p>
       </Card>
 
       <SectionTitle>التقدم</SectionTitle>

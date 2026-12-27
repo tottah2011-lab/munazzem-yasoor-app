@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { calculateMonthlyBudget } from "./budget";
 
 export type UrgentExpense = {
   id: string;
@@ -238,7 +239,6 @@ export type MonthBudget = {
   extrasTotal: number;
   installmentsMonthly: number;
   commitmentsTotal: number;
-  emergencyTotal: number;
   alinmaPaidThisMonth: number;
   alinmaBorrowedThisMonth: number;
   goalsMonthly: number;
@@ -860,13 +860,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const goalsList = state.goals2027 ?? [];
     const expectedIncome = cm.incomeSources.reduce((a, b) => a + b.amount, 0);
     const receivedIncome = cm.incomeSources.filter((x) => x.received).reduce((a, b) => a + b.amount, 0);
-    const installmentsMonthly = cm.urgent
-      .filter((x) => x.installment && x.installment.monthsTotal > 0)
-      .reduce((a, b) => a + b.amount, 0);
-    const commitmentsTotal = cm.urgent
-      .filter((x) => !x.installment || x.installment.monthsTotal === 0)
-      .reduce((a, b) => a + b.amount, 0);
-    const emergencyTotal = cm.dailyExpenses.reduce((a, b) => a + b.amount, 0);
     const inMonth = (d?: string) => (d ?? "").slice(0, 7) === state.currentMonth;
     const alinmaPaidThisMonth = state.alinmaSavings.payments
       .filter((p) => inMonth(p.date))
@@ -877,8 +870,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const goalsMonthly = goalsList
       .filter((g) => !g.done && (g.monthly ?? 0) > 0)
       .reduce((a, b) => a + (b.monthly ?? 0), 0);
-    // ملاحظة: الدخل الإضافي/العمل الحر لا يدخل في الدخل ولا في المصاريف — يُحسب ادخارًا منفصلًا
-    const totalOut = installmentsMonthly + commitmentsTotal + emergencyTotal + alinmaPaidThisMonth + goalsMonthly;
+    // الدخل الإضافي، الصرف الطارئ القديم، وخطط المصروف لا تدخل في هذا الحساب.
+    const { installmentsMonthly, commitmentsTotal, totalOut, remaining, usedPct } = calculateMonthlyBudget(
+      cm,
+      alinmaPaidThisMonth,
+    );
 
     // حسابات مرتبطة بتاريخ اليوم (تتحدث تلقائيًا كل يوم)
     const [yy, mm] = state.currentMonth.split("-").map(Number);
@@ -889,7 +885,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const arrivedIncome = cm.incomeSources
       .filter((s) => s.received || dayOfMonth >= s.day)
       .reduce((a, b) => a + b.amount, 0);
-    const remaining = totalIncome - totalOut;
 
     const budget: MonthBudget = {
       expectedIncome,
@@ -898,13 +893,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       extrasTotal,
       installmentsMonthly,
       commitmentsTotal,
-      emergencyTotal,
       alinmaPaidThisMonth,
       alinmaBorrowedThisMonth,
       goalsMonthly,
       totalOut,
       remaining,
-      usedPct: Math.min(100, Math.round((totalOut / Math.max(totalIncome, 1)) * 100)),
+      usedPct,
       daysLeft,
       dailyAllowance: Math.max(0, Math.round(remaining / daysLeft)),
       updatedAt: today,

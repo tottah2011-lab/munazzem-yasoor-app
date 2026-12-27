@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { AlertTriangle, Banknote, CalendarClock, CalendarX2, Check, Plus, Search, Trash2 } from "lucide-react";
+import { Banknote, CalendarClock, CalendarX2, Check, Plus, Search, Trash2 } from "lucide-react";
 import { AppShell, Card, SectionTitle } from "@/components/AppShell";
-import { formatSAR, monthLabel, useStore } from "@/lib/store";
+import { formatSAR, monthLabel, useStore, type UrgentExpense } from "@/lib/store";
 import { Input } from "./urgent";
 import {
   ExtraIncomeSection, IncomeAndBudgetFrame, MonthlyPlanSection, RewardSection, SurplusSection,
@@ -24,7 +24,7 @@ export const Route = createFileRoute("/expenses")({
   component: ExpensesPage,
 });
 
-type Tab = "installment" | "commitments" | "daily" | "wishlist" | "alinma";
+type Tab = "obligations" | "wishlist" | "alinma";
 
 const priorityMap = {
   high: { label: "لازم قريب", color: "text-destructive bg-destructive/10" },
@@ -34,12 +34,11 @@ const priorityMap = {
 
 function ExpensesPage() {
   const s = useStore();
-  const [tab, setTab] = useState<Tab>("installment");
+  const [tab, setTab] = useState<Tab>("obligations");
   const [showForm, setShowForm] = useState(false);
   const [mode, setMode] = useState<"spend" | "plan">("spend");
 
   const commitments = s.urgent.filter((x) => !x.installment || x.installment.monthsTotal === 0);
-  const dailyMistakes = s.dailyExpenses.filter((d) => d.mistake).reduce((a, b) => a + b.amount, 0);
   const alinmaPaid = s.alinmaSavings.payments.reduce((a, b) => a + b.amount, 0);
   const alinmaLeft = Math.max(0, s.alinmaSavings.total - alinmaPaid);
 
@@ -49,22 +48,16 @@ function ExpensesPage() {
       ? "سددتِ كل التزاماتك، استمري على هذا التقدم."
       : allPaidCommit
         ? "التزاماتك الشهرية كلها مدفوعة."
-        : dailyMistakes > 0
-          ? "خطوة صغيرة اليوم تساعدك تقللين الصرف غير المخطط."
-          : "خطوة خطوة، ميزانيتك تتحسن.";
+        : "خطوة خطوة، ميزانيتك تتحسن.";
 
   const tabs: { key: Tab; label: string }[] = [
-    { key: "installment", label: "تقسيط" },
-    { key: "commitments", label: "التزامات" },
-    { key: "daily", label: "صرف طارئ" },
+    { key: "obligations", label: "تقسيط والتزامات" },
     { key: "wishlist", label: "رغباتي" },
     { key: "alinma", label: "الإنماء" },
   ];
 
   const addLabel: Record<Tab, string> = {
-    installment: "إضافة تقسيط",
-    commitments: "إضافة التزام",
-    daily: "إضافة صرف طارئ",
+    obligations: "إضافة قسط أو التزام",
     wishlist: "إضافة رغبة",
     alinma: "تسجيل سداد",
   };
@@ -129,9 +122,7 @@ function ExpensesPage() {
           {addLabel[tab]}
         </button>
 
-        {tab === "installment" && <InstallmentSection showForm={showForm} setShowForm={setShowForm} />}
-        {tab === "commitments" && <CommitmentsSection showForm={showForm} setShowForm={setShowForm} />}
-        {tab === "daily" && <DailySection showForm={showForm} setShowForm={setShowForm} />}
+        {tab === "obligations" && <ObligationsSection showForm={showForm} setShowForm={setShowForm} />}
         {tab === "wishlist" && <WishlistSection showForm={showForm} setShowForm={setShowForm} />}
         {tab === "alinma" && <AlinmaSection showForm={showForm} setShowForm={setShowForm} />}
       </>)}
@@ -139,127 +130,38 @@ function ExpensesPage() {
   );
 }
 
-/* ---------------- Installments ---------------- */
+/* ---------------- Installments + monthly commitments ---------------- */
 
-function InstallmentSection({
-  showForm, setShowForm,
-}: { showForm: boolean; setShowForm: (v: boolean) => void }) {
-  const { urgent, addUrgent, removeUrgent, payInstallmentMonth } = useStore();
-  const list = urgent.filter((x) => x.installment && x.installment.monthsTotal > 0);
+type ObligationFilter = "all" | "installment" | "commitment" | "unpaid" | "paid";
 
-  return (
-    <>
-      {showForm && (
-        <UrgentForm
-          forceInstallment
-          onSubmit={(v) => { addUrgent(v); setShowForm(false); }}
-          onCancel={() => setShowForm(false)}
-        />
-      )}
-
-      <div className="mt-4 space-y-2">
-        {list.length === 0 && (
-          <p className="py-10 text-center text-sm text-muted-foreground">
-            ما عندك أي تقسيط حالياً 💚
-          </p>
-        )}
-        {list.map((e) => {
-          const inst = e.installment!;
-          const remainingMonths = Math.max(0, inst.monthsTotal - inst.monthsPaid);
-          const paidAmount = inst.monthsPaid * e.amount;
-          const totalAmount = inst.monthsTotal * e.amount;
-          const pct = Math.round((inst.monthsPaid / inst.monthsTotal) * 100);
-          const closed = remainingMonths === 0;
-          return (
-            <Card key={e.id} className={closed ? "bg-muted/60 opacity-80 grayscale" : ""}>
-              <div className="flex items-center gap-3">
-                <div className="min-w-0 flex-1">
-
-                  <div className="flex items-center justify-between gap-2">
-                    <p className={`truncate font-semibold ${closed ? "text-muted-foreground line-through" : ""}`}>{e.name}</p>
-                    <p className={`shrink-0 font-bold ${closed ? "text-muted-foreground" : ""}`}>
-                      {formatSAR(e.amount)}
-                      <span className="text-[10px] font-normal text-muted-foreground">/شهر</span>
-                    </p>
-                  </div>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {e.category && <span className="ml-2">{e.category} ·</span>}
-                    قسط {inst.monthsPaid} من {inst.monthsTotal}
-                    {!closed && <span className="mr-2 text-[10px]">• ينتقل تلقائيًا للشهر الجاي 🔁</span>}
-                  </p>
-                </div>
-                <button
-                  onClick={() => removeUrgent(e.id)}
-                  className="shrink-0 text-muted-foreground hover:text-destructive"
-                  aria-label="حذف"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-
-              <div
-                className={`mt-3 rounded-2xl border p-3 ${
-                  closed ? "border-border bg-muted/40" : "border-info/15 bg-info/5"
-                }`}
-              >
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground">
-                    {closed ? "مسدّد بالكامل ✅" : `متبقي ${remainingMonths} ${remainingMonths === 1 ? "شهر" : "أشهر"}`}
-                  </span>
-                  <span className={`font-bold ${closed ? "text-muted-foreground" : "text-success"}`}>{pct}%</span>
-                </div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-                  <div
-                    className={`h-full rounded-full transition-all ${closed ? "bg-muted-foreground/50" : "bg-success"}`}
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-                <div className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
-                  <div className="rounded-xl bg-background/60 p-2 text-center">
-                    <p className="text-muted-foreground">مسدد</p>
-                    <p className="font-bold text-success">{formatSAR(paidAmount)}</p>
-                  </div>
-                  <div className="rounded-xl bg-background/60 p-2 text-center">
-                    <p className="text-muted-foreground">متبقي</p>
-                    <p className="font-bold text-warning">{formatSAR(totalAmount - paidAmount)}</p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => payInstallmentMonth(e.id)}
-                  disabled={closed}
-                  className={`mt-3 flex w-full items-center justify-center gap-2 rounded-full py-2 text-xs font-semibold ${
-                    closed ? "bg-muted text-muted-foreground" : "gradient-primary text-primary-foreground"
-                  }`}
-                >
-                  <Banknote className="h-3.5 w-3.5" />
-                  {closed ? "اكتمل التقسيط 🎉" : "تسجيل قسط هذا الشهر"}
-                </button>
-              </div>
-            </Card>
-          );
-        })}
-
-      </div>
-    </>
-  );
+function hasInstallment(e: UrgentExpense) {
+  return !!e.installment && e.installment.monthsTotal > 0;
 }
 
-/* ---------------- Monthly Commitments ---------------- */
-
-function CommitmentsSection({
+function ObligationsSection({
   showForm, setShowForm,
 }: { showForm: boolean; setShowForm: (v: boolean) => void }) {
-  const { urgent, addUrgent, updateUrgent, removeUrgent } = useStore();
+  const { urgent, addUrgent } = useStore();
   const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<"all" | "paid" | "unpaid">("all");
+  const [filter, setFilter] = useState<ObligationFilter>("all");
 
-  const list = urgent
-    .filter((x) => !x.installment || x.installment.monthsTotal === 0)
-    .filter((e) => {
-      if (filter === "paid" && !e.paid) return false;
-      if (filter === "unpaid" && e.paid) return false;
-      return e.name.includes(q);
-    });
+  const list = urgent.filter((e) => {
+    const installment = hasInstallment(e);
+    const complete = installment ? e.installment!.monthsPaid >= e.installment!.monthsTotal : e.paid;
+    if (filter === "installment" && !installment) return false;
+    if (filter === "commitment" && installment) return false;
+    if (filter === "paid" && !complete) return false;
+    if (filter === "unpaid" && complete) return false;
+    return `${e.name} ${e.category ?? ""}`.includes(q.trim());
+  });
+
+  const filters: { key: ObligationFilter; label: string }[] = [
+    { key: "all", label: "الكل" },
+    { key: "installment", label: "أقساط" },
+    { key: "commitment", label: "التزامات" },
+    { key: "unpaid", label: "غير مسددة" },
+    { key: "paid", label: "مسددة" },
+  ];
 
   return (
     <>
@@ -270,70 +172,138 @@ function CommitmentsSection({
         />
       )}
 
-      <div className="mt-4 flex items-center gap-2">
-        <div className="glass flex flex-1 items-center gap-2 rounded-full px-4 py-2.5">
-          <Search className="h-4 w-4 text-muted-foreground" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="بحث..."
-            className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-          />
-        </div>
+      <div className="glass mt-4 flex items-center gap-2 rounded-full px-4 py-2.5">
+        <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          aria-label="ابحثي في التقسيط والالتزامات"
+          placeholder="ابحثي بالاسم أو التصنيف"
+          className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+        />
       </div>
 
       <div className="mt-3 flex flex-wrap gap-2 text-xs">
-        {(["all", "unpaid", "paid"] as const).map((f) => (
+        {filters.map((f) => (
           <button
-            key={f}
-            onClick={() => setFilter(f)}
+            key={f.key}
+            onClick={() => setFilter(f.key)}
+            aria-pressed={filter === f.key}
             className={`rounded-full px-3 py-1.5 font-medium transition ${
-              filter === f ? "gradient-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+              filter === f.key ? "gradient-primary text-primary-foreground" : "bg-muted text-muted-foreground"
             }`}
           >
-            {f === "all" ? "الكل" : f === "paid" ? "مدفوعة" : "غير مدفوعة"}
+            {f.label}
           </button>
         ))}
       </div>
 
       <div className="mt-3 space-y-2">
         {list.length === 0 && (
-          <p className="py-8 text-center text-sm text-muted-foreground">لا توجد التزامات.</p>
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            {urgent.length === 0 ? "أضيفي قسطًا أو التزامًا ليظهر هنا." : "لا توجد نتائج مطابقة."}
+          </p>
         )}
-        {list.map((e) => (
-          <Card key={e.id} className="flex items-center gap-3">
-            <button
-              onClick={() => updateUrgent(e.id, { paid: !e.paid })}
-              className={`grid h-10 w-10 shrink-0 place-items-center rounded-full transition ${
-                e.paid ? "bg-success text-success-foreground" : "bg-muted text-muted-foreground"
-              }`}
-              aria-label="تبديل الدفع"
-            >
-              <Check className="h-5 w-5" />
-            </button>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
-                <p className={`truncate font-semibold ${e.paid ? "line-through opacity-60" : ""}`}>
-                  {e.name}
-                </p>
-                <p className="shrink-0 font-bold">{formatSAR(e.amount)}</p>
-              </div>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {e.category && <span className="ml-2">{e.category} ·</span>}
-                يستحق {e.dueDate}
-              </p>
-            </div>
-            <button
-              onClick={() => removeUrgent(e.id)}
-              className="shrink-0 text-muted-foreground hover:text-destructive"
-              aria-label="حذف"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          </Card>
-        ))}
+        {list.map((e) => hasInstallment(e) ? <InstallmentCard key={e.id} e={e} /> : <CommitmentCard key={e.id} e={e} />)}
       </div>
     </>
+  );
+}
+
+function InstallmentCard({ e }: { e: UrgentExpense }) {
+  const { removeUrgent, payInstallmentMonth } = useStore();
+  const inst = e.installment;
+  if (!inst) return null;
+  const remainingMonths = Math.max(0, inst.monthsTotal - inst.monthsPaid);
+  const paidAmount = inst.monthsPaid * e.amount;
+  const totalAmount = inst.monthsTotal * e.amount;
+  const pct = inst.monthsTotal > 0 ? Math.round((inst.monthsPaid / inst.monthsTotal) * 100) : 0;
+  const closed = remainingMonths === 0;
+
+  return (
+    <Card className={closed ? "bg-muted/60 opacity-80 grayscale" : ""}>
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <p className={`truncate font-semibold ${closed ? "text-muted-foreground line-through" : ""}`}>{e.name}</p>
+            <p className={`shrink-0 font-bold ${closed ? "text-muted-foreground" : ""}`}>
+              {formatSAR(e.amount)}
+              <span className="text-[10px] font-normal text-muted-foreground">/شهر</span>
+            </p>
+          </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {e.category && <span className="ml-2">{e.category} ·</span>}
+            قسط {inst.monthsPaid} من {inst.monthsTotal}
+            {!closed && <span className="mr-2 text-[10px]">• ينتقل تلقائيًا للشهر الجاي</span>}
+          </p>
+        </div>
+        <button onClick={() => removeUrgent(e.id)} className="shrink-0 text-muted-foreground hover:text-destructive" aria-label="حذف">
+          <Trash2 className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className={`mt-3 rounded-2xl border p-3 ${closed ? "border-border bg-muted/40" : "border-info/15 bg-info/5"}`}>
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-muted-foreground">
+            {closed ? "مسدّد بالكامل" : `متبقي ${remainingMonths} ${remainingMonths === 1 ? "شهر" : "أشهر"}`}
+          </span>
+          <span className={`font-bold ${closed ? "text-muted-foreground" : "text-success"}`}>{pct}%</span>
+        </div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
+          <div className={`h-full rounded-full transition-all ${closed ? "bg-muted-foreground/50" : "bg-success"}`} style={{ width: `${pct}%` }} />
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
+          <div className="rounded-xl bg-background/60 p-2 text-center">
+            <p className="text-muted-foreground">مسدد</p>
+            <p className="font-bold text-success">{formatSAR(paidAmount)}</p>
+          </div>
+          <div className="rounded-xl bg-background/60 p-2 text-center">
+            <p className="text-muted-foreground">متبقي</p>
+            <p className="font-bold text-warning">{formatSAR(totalAmount - paidAmount)}</p>
+          </div>
+        </div>
+        <button
+          onClick={() => payInstallmentMonth(e.id)}
+          disabled={closed}
+          className={`mt-3 flex w-full items-center justify-center gap-2 rounded-full py-2 text-xs font-semibold ${
+            closed ? "bg-muted text-muted-foreground" : "gradient-primary text-primary-foreground"
+          }`}
+        >
+          <Banknote className="h-3.5 w-3.5" />
+          {closed ? "اكتمل التقسيط" : "تسجيل قسط هذا الشهر"}
+        </button>
+      </div>
+    </Card>
+  );
+}
+
+function CommitmentCard({ e }: { e: UrgentExpense }) {
+  const { updateUrgent, removeUrgent } = useStore();
+  return (
+    <Card className="flex items-center gap-3">
+      <button
+        onClick={() => updateUrgent(e.id, { paid: !e.paid })}
+        className={`grid h-10 w-10 shrink-0 place-items-center rounded-full transition ${
+          e.paid ? "bg-success text-success-foreground" : "bg-muted text-muted-foreground"
+        }`}
+        aria-label="تبديل الدفع"
+      >
+        <Check className="h-5 w-5" />
+      </button>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <p className={`truncate font-semibold ${e.paid ? "line-through opacity-60" : ""}`}>{e.name}</p>
+          <p className="shrink-0 font-bold">{formatSAR(e.amount)}</p>
+        </div>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          {e.category && <span className="ml-2">{e.category} ·</span>}
+          يستحق {e.dueDate}
+        </p>
+      </div>
+      <button onClick={() => removeUrgent(e.id)} className="shrink-0 text-muted-foreground hover:text-destructive" aria-label="حذف">
+        <Trash2 className="h-4 w-4" />
+      </button>
+    </Card>
   );
 }
 
@@ -561,188 +531,6 @@ function WishlistSection({
 }
 
 
-
-/* ---------------- Emergency / Urgent spending ---------------- */
-
-const dailyCategories = ["طعام", "قهوة", "مواصلات", "تسوّق", "ترفيه", "بقالة", "صحة", "طوارئ", "أخرى"];
-
-function DailySection({
-  showForm, setShowForm,
-}: { showForm: boolean; setShowForm: (v: boolean) => void }) {
-  const { dailyExpenses, addDaily, toggleDailyMistake, removeDaily } = useStore();
-  const [name, setName] = useState("");
-  const [amount, setAmount] = useState("");
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
-  const [category, setCategory] = useState("طعام");
-  const [mistake, setMistake] = useState(false);
-  const [note, setNote] = useState("");
-  const [filter, setFilter] = useState<"all" | "mistake">("all");
-
-  const list = filter === "mistake" ? dailyExpenses.filter((d) => d.mistake) : dailyExpenses;
-  const total = dailyExpenses.reduce((a, b) => a + b.amount, 0);
-  const mistakesTotal = dailyExpenses.filter((d) => d.mistake).reduce((a, b) => a + b.amount, 0);
-
-  // group by date desc
-  const byDate = new Map<string, typeof dailyExpenses>();
-  for (const d of list) {
-    if (!byDate.has(d.date)) byDate.set(d.date, [] as typeof dailyExpenses);
-    byDate.get(d.date)!.push(d);
-  }
-  const sortedDates = [...byDate.keys()].sort((a, b) => (a < b ? 1 : -1));
-
-  return (
-    <>
-      {showForm && (
-        <Card className="mt-4 space-y-3">
-          <Input label="على إيش صرفتِ؟" value={name} onChange={setName} placeholder="مثال: تصليح مفاجئ للسيارة" />
-          <div className="grid grid-cols-2 gap-2">
-            <Input label="المبلغ" value={amount} onChange={setAmount} type="number" placeholder="0" />
-            <Input label="التاريخ" value={date} onChange={setDate} type="date" />
-          </div>
-          <div>
-            <span className="mb-1 block text-xs font-medium text-muted-foreground">التصنيف</span>
-            <div className="flex flex-wrap gap-2">
-              {dailyCategories.map((c) => (
-                <button
-                  key={c}
-                  onClick={() => setCategory(c)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                    category === c ? "gradient-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-                  }`}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
-          </div>
-          <label className={`flex items-center gap-2 rounded-2xl border p-3 text-sm font-medium transition ${
-            mistake ? "border-destructive/40 bg-destructive/5 text-destructive" : "border-border"
-          }`}>
-            <input
-              type="checkbox"
-              checked={mistake}
-              onChange={(e) => setMistake(e.target.checked)}
-              className="h-4 w-4 accent-destructive"
-            />
-            <AlertTriangle className="h-4 w-4" />
-            صرف عشوائي (ما كان ضروري) ⚠️
-          </label>
-          <Input label="ملاحظة" value={note} onChange={setNote} placeholder="اختياري" />
-          <div className="flex gap-2 pt-1">
-            <button
-              onClick={() => {
-                if (!name || !amount) return;
-                addDaily({ name, amount: Number(amount), date, category, mistake, note: note || undefined });
-                setName(""); setAmount(""); setMistake(false); setNote(""); setShowForm(false);
-              }}
-              className="flex-1 rounded-full gradient-primary py-2.5 text-sm font-semibold text-primary-foreground"
-            >حفظ</button>
-            <button onClick={() => setShowForm(false)} className="rounded-full bg-muted px-4 py-2.5 text-sm font-medium">إلغاء</button>
-          </div>
-        </Card>
-      )}
-
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <Card className="p-3 text-center">
-          <p className="text-[10px] text-muted-foreground">إجمالي الصرف الطارئ</p>
-          <p className="mt-1 text-sm font-bold text-primary">{formatSAR(total)}</p>
-        </Card>
-        <Card className={`p-3 text-center ${mistakesTotal > 0 ? "border border-destructive/30 bg-destructive/5" : ""}`}>
-          <p className="text-[10px] text-muted-foreground">صرف عشوائي ⚠️</p>
-          <p className={`mt-1 text-sm font-bold ${mistakesTotal > 0 ? "text-destructive" : "text-success"}`}>
-            {formatSAR(mistakesTotal)}
-          </p>
-        </Card>
-      </div>
-
-      {mistakesTotal > 0 && (
-        <Card className="mt-3 flex items-start gap-3 border border-destructive/25 bg-destructive/5">
-          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-destructive/15 text-destructive">
-            <AlertTriangle className="h-5 w-5" />
-          </div>
-          <p className="pt-1 text-xs leading-relaxed text-destructive">
-            انتبهي 💗 صرفتِ {formatSAR(mistakesTotal)} بشكل عشوائي هالشهر — حاولي تقللينها الأسبوع الجاي.
-          </p>
-        </Card>
-      )}
-
-      <div className="mt-3 flex gap-2 text-xs">
-        {(["all", "mistake"] as const).map((f) => (
-          <button
-            key={f}
-            onClick={() => setFilter(f)}
-            className={`rounded-full px-3 py-1.5 font-medium transition ${
-              filter === f ? "gradient-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-            }`}
-          >
-            {f === "all" ? "كل الصرف الطارئ" : "العشوائي فقط"}
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-3 space-y-4">
-        {list.length === 0 && (
-          <p className="py-10 text-center text-sm text-muted-foreground">
-            ما سجلتِ أي صرف طارئ بعد ⚡
-          </p>
-        )}
-        {sortedDates.map((d) => {
-          const items = byDate.get(d)!;
-          const dayTotal = items.reduce((a, b) => a + b.amount, 0);
-          return (
-            <div key={d}>
-              <div className="mb-2 flex items-center justify-between px-1">
-                <p className="text-sm font-bold">📅 {d}</p>
-                <p className="text-xs font-semibold text-primary">{formatSAR(dayTotal)}</p>
-              </div>
-              <div className="space-y-2">
-                {items.map((e) => (
-                  <Card
-                    key={e.id}
-                    className={`flex items-center gap-3 ${
-                      e.mistake ? "border border-destructive/30 bg-destructive/5" : ""
-                    }`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="truncate font-semibold">{e.name}</p>
-                        <p className={`shrink-0 font-bold ${e.mistake ? "text-destructive" : ""}`}>
-                          {formatSAR(e.amount)}
-                        </p>
-                      </div>
-                      <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
-                        {e.category && <span>{e.category}</span>}
-                        {e.mistake && (
-                          <span className="rounded-full bg-destructive/15 px-2 py-0.5 text-[10px] font-medium text-destructive">
-                            ⚠️ عشوائي
-                          </span>
-                        )}
-                      </div>
-                      {e.note && <p className="mt-1 text-xs text-muted-foreground">{e.note}</p>}
-                    </div>
-                    <button
-                      onClick={() => toggleDailyMistake(e.id)}
-                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full transition ${
-                        e.mistake ? "bg-destructive text-destructive-foreground" : "bg-muted text-muted-foreground hover:text-destructive"
-                      }`}
-                      aria-label="تبديل صرف عشوائي"
-                      title="تبديل صرف عشوائي"
-                    >
-                      <AlertTriangle className="h-4 w-4" />
-                    </button>
-                    <button onClick={() => removeDaily(e.id)} className="shrink-0 text-muted-foreground hover:text-destructive" aria-label="حذف">
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </Card>
-                ))}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </>
-  );
-}
 
 /* ---------------- Alinma Savings ---------------- */
 
