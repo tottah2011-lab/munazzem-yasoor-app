@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, Home, Wallet, Heart, Moon, Sun, Settings, Target } from "lucide-react";
+import { ChevronLeft, ChevronRight, Home, Wallet, Heart, Moon, Sun, Settings, Target, Palette } from "lucide-react";
 import type { ReactNode } from "react";
 import { monthLabel, useStore } from "@/lib/store";
 
@@ -7,7 +7,8 @@ const nav = [
   { to: "/", label: "الرئيسية", icon: Home, tone: "bg-primary/10 text-primary" },
   { to: "/expenses", label: "المصاريف", icon: Wallet, tone: "bg-info/10 text-info" },
   { to: "/goals", label: "أهداف 2027", icon: Target, tone: "bg-warning/15 text-warning" },
-  { to: "/wellness", label: "العناية", icon: Heart, tone: "bg-success/10 text-success" },
+  { to: "/wellness", label: "عنايتي", icon: Heart, tone: "bg-success/10 text-success" },
+  { to: "/learning", label: "التصميم", icon: Palette, tone: "bg-secondary text-secondary-foreground" },
 ] as const;
 
 export function AppShell({
@@ -74,7 +75,7 @@ export function AppShell({
       <main className="mx-auto max-w-xl px-5 pt-5">{children}</main>
 
       <nav className="fixed bottom-3 left-1/2 z-40 w-[calc(100%-2rem)] max-w-md -translate-x-1/2" aria-label="التنقل الرئيسي">
-        <div className="glass grid grid-cols-4 rounded-[24px] p-1.5 shadow-elegant">
+        <div className="glass grid grid-cols-5 rounded-[24px] p-1.5 shadow-elegant">
           {nav.map(({ to, label, icon: Icon, tone }) => {
             const active = pathname === to || (to !== "/" && pathname.startsWith(to));
             return (

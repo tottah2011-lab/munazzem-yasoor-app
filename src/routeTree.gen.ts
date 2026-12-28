@@ -13,7 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DebtsRouteImport } from './routes/debts'
 import { Route as ExpensesRouteImport } from './routes/expenses'
 import { Route as GoalsRouteImport } from './routes/goals'
+import { Route as LearningRouteImport } from './routes/learning'
 import { Route as PostponableRouteImport } from './routes/postponable'
+import { Route as SavingsRouteImport } from './routes/savings'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as UrgentRouteImport } from './routes/urgent'
 import { Route as WellnessRouteImport } from './routes/wellness'
@@ -38,9 +40,19 @@ const GoalsRoute = GoalsRouteImport.update({
   path: '/goals',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LearningRoute = LearningRouteImport.update({
+  id: '/learning',
+  path: '/learning',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PostponableRoute = PostponableRouteImport.update({
   id: '/postponable',
   path: '/postponable',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SavingsRoute = SavingsRouteImport.update({
+  id: '/savings',
+  path: '/savings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -64,7 +76,9 @@ export interface FileRoutesByFullPath {
   '/debts': typeof DebtsRoute
   '/expenses': typeof ExpensesRoute
   '/goals': typeof GoalsRoute
+  '/learning': typeof LearningRoute
   '/postponable': typeof PostponableRoute
+  '/savings': typeof SavingsRoute
   '/settings': typeof SettingsRoute
   '/urgent': typeof UrgentRoute
   '/wellness': typeof WellnessRoute
@@ -74,7 +88,9 @@ export interface FileRoutesByTo {
   '/debts': typeof DebtsRoute
   '/expenses': typeof ExpensesRoute
   '/goals': typeof GoalsRoute
+  '/learning': typeof LearningRoute
   '/postponable': typeof PostponableRoute
+  '/savings': typeof SavingsRoute
   '/settings': typeof SettingsRoute
   '/urgent': typeof UrgentRoute
   '/wellness': typeof WellnessRoute
@@ -85,7 +101,9 @@ export interface FileRoutesById {
   '/debts': typeof DebtsRoute
   '/expenses': typeof ExpensesRoute
   '/goals': typeof GoalsRoute
+  '/learning': typeof LearningRoute
   '/postponable': typeof PostponableRoute
+  '/savings': typeof SavingsRoute
   '/settings': typeof SettingsRoute
   '/urgent': typeof UrgentRoute
   '/wellness': typeof WellnessRoute
@@ -97,7 +115,9 @@ export interface FileRouteTypes {
     | '/debts'
     | '/expenses'
     | '/goals'
+    | '/learning'
     | '/postponable'
+    | '/savings'
     | '/settings'
     | '/urgent'
     | '/wellness'
@@ -107,7 +127,9 @@ export interface FileRouteTypes {
     | '/debts'
     | '/expenses'
     | '/goals'
+    | '/learning'
     | '/postponable'
+    | '/savings'
     | '/settings'
     | '/urgent'
     | '/wellness'
@@ -117,7 +139,9 @@ export interface FileRouteTypes {
     | '/debts'
     | '/expenses'
     | '/goals'
+    | '/learning'
     | '/postponable'
+    | '/savings'
     | '/settings'
     | '/urgent'
     | '/wellness'
@@ -128,7 +152,9 @@ export interface RootRouteChildren {
   DebtsRoute: typeof DebtsRoute
   ExpensesRoute: typeof ExpensesRoute
   GoalsRoute: typeof GoalsRoute
+  LearningRoute: typeof LearningRoute
   PostponableRoute: typeof PostponableRoute
+  SavingsRoute: typeof SavingsRoute
   SettingsRoute: typeof SettingsRoute
   UrgentRoute: typeof UrgentRoute
   WellnessRoute: typeof WellnessRoute
@@ -164,11 +190,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GoalsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/learning': {
+      id: '/learning'
+      path: '/learning'
+      fullPath: '/learning'
+      preLoaderRoute: typeof LearningRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/postponable': {
       id: '/postponable'
       path: '/postponable'
       fullPath: '/postponable'
       preLoaderRoute: typeof PostponableRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/savings': {
+      id: '/savings'
+      path: '/savings'
+      fullPath: '/savings'
+      preLoaderRoute: typeof SavingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -200,7 +240,9 @@ const rootRouteChildren: RootRouteChildren = {
   DebtsRoute: DebtsRoute,
   ExpensesRoute: ExpensesRoute,
   GoalsRoute: GoalsRoute,
+  LearningRoute: LearningRoute,
   PostponableRoute: PostponableRoute,
+  SavingsRoute: SavingsRoute,
   SettingsRoute: SettingsRoute,
   UrgentRoute: UrgentRoute,
   WellnessRoute: WellnessRoute,

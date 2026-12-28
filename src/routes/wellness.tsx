@@ -1,436 +1,75 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import {
-  Award, Check, ChevronLeft, ChevronRight, Droplets, Dumbbell, Flame, Footprints, HeartPulse,
-  Laptop, Minus, Moon, Pencil, Plus, Pill, Smile, Sparkles, Trash2, Weight, X,
-} from "lucide-react";
+import { useState } from "react";
+import { Check, ChevronLeft, ChevronRight, Droplets, Heart, Minus, Moon, Pencil, Plus, Smile, Sparkles, Trash2, X } from "lucide-react";
 import { AppShell, Card, SectionTitle } from "@/components/AppShell";
-import {
-  useStore, freqTarget, type WellnessListKey, type WellnessItem, type WellnessFreq, type JournalEntry,
-  type DailyMetrics,
-} from "@/lib/store";
+import { useStore, freqTarget, type WellnessListKey, type WellnessItem, type WellnessFreq } from "@/lib/store";
+import { CARE_KEYS, LIFE_KEYS, doneOn, lifeScore, periodProgress, shiftDay, startOfWeek } from "@/lib/life-progress";
 
 export const Route = createFileRoute("/wellness")({
-  head: () => ({
-    meta: [
-      { title: "عنايتي اليومية — منظم مصاريفي" },
-      { name: "description", content: "قياساتك اليومية، عناية البشرة والشعر، فيتاميناتك، عبادتك وتطوير ذاتك — كل يوم بتاريخه." },
-      { property: "og:title", content: "عنايتي اليومية 🌸" },
-      { property: "og:description", content: "كل يوم بتاريخه — قياسات، عناية، عبادات وتطوير ذات." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () => ({ meta: [
+    { title: "عنايتي وعباداتي — منظم مصاريفي" },
+    { name: "description", content: "روتين بسيط للشعر والبشرة والترطيب والاستحمام والماسكات، مع متابعة العبادات والتقدم." },
+    { property: "og:title", content: "عنايتي وعباداتي" },
+    { property: "og:description", content: "خطوات صغيرة للعناية والالتزام، دون دايت أو قياسات." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
+  ] }),
   component: Wellness,
 });
-
 const todayStr = () => new Date().toISOString().slice(0, 10);
-
-const shiftDate = (d: string, delta: number) => {
-  const x = new Date(d + "T00:00:00");
-  x.setDate(x.getDate() + delta);
-  return x.toISOString().slice(0, 10);
-};
-
-const weekStartOf = (d: string) => {
-  const x = new Date(d + "T00:00:00");
-  x.setDate(x.getDate() - ((x.getDay() + 1) % 7));
-  return x.toISOString().slice(0, 10);
-};
-
-const inWeekOf = (date: string, ref: string) => date >= weekStartOf(ref) && date <= shiftDate(weekStartOf(ref), 6);
-
-const dayLabel = (d: string) =>
-  new Date(d + "T00:00:00").toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-
-const shortDay = (d: string) =>
-  new Date(d + "T00:00:00").toLocaleDateString("ar-EG", { weekday: "short", day: "numeric", month: "numeric" });
-
-const isDoneOn = (i: WellnessItem, date: string) => {
-  const dates = i.doneDates ?? [];
-  const f = i.freq ?? "daily";
-  if (f === "daily") return dates.includes(date);
-  return dates.filter((d) => inWeekOf(d, date)).length >= freqTarget(f);
-};
-
-type TabKey = "care" | "health" | "work" | "soul";
+const shiftDate = shiftDay;
+const inWeekOf = (date: string, ref: string) => date >= startOfWeek(ref) && date <= shiftDay(startOfWeek(ref), 6);
+const shortDay = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("ar-EG", { weekday: "short", day: "numeric", month: "numeric", timeZone: "UTC" });
+const isDoneOn = doneOn;
 
 function Wellness() {
-  const {
-    wellness, setDailyMetrics, toggleWellnessItem, addWellnessItem, renameWellnessItem, removeWellnessItem,
-    setWellnessItemFreq, logWellnessSession, undoWellnessSession, saveJournalEntry, removeJournalEntry,
-  } = useStore();
-
+  const { wellness, toggleWellnessItem, addWellnessItem, renameWellnessItem, removeWellnessItem, setWellnessItemFreq, logWellnessSession, undoWellnessSession } = useStore();
   const today = todayStr();
   const [date, setDate] = useState(today);
-  const logs = wellness.dailyLogs ?? {};
-  const day: Partial<DailyMetrics> = logs[date] ?? {};
-
-  const set = (patch: Partial<DailyMetrics>) => setDailyMetrics(date, patch);
-
-  const trackedLists: WellnessListKey[] = ["skinCare", "hairCare", "skinWeekly", "hairWeekly", "vitamins", "onlineWork", "selfDev", "worship"];
-
-  const dayScore = useMemo(() => {
-    let total = 0, done = 0;
-    for (const k of trackedLists) {
-      for (const it of wellness[k] ?? []) {
-        total++;
-        if (isDoneOn(it, date)) done++;
-      }
-    }
-    return { total, done, pct: total ? Math.round((done / total) * 100) : 0 };
-  }, [wellness, date]);
-
-  const last7 = useMemo(() => {
-    const arr: { date: string; pct: number }[] = [];
-    for (let i = 6; i >= 0; i--) {
-      const d = shiftDate(today, -i);
-      let total = 0, done = 0;
-      for (const k of trackedLists) {
-        for (const it of wellness[k] ?? []) {
-          total++;
-          if (isDoneOn(it, d)) done++;
-        }
-      }
-      arr.push({ date: d, pct: total ? Math.round((done / total) * 100) : 0 });
-    }
-    return arr;
-  }, [wellness, today]);
-
-  const listProps = {
-    date,
-    onToggle: toggleWellnessItem,
-    onAdd: addWellnessItem,
-    onRename: renameWellnessItem,
-    onRemove: removeWellnessItem,
-  };
-
-  const [tab, setTab] = useState<TabKey>("care");
-
-  const listScore = (keys: WellnessListKey[]) => {
-    let total = 0, done = 0;
-    for (const k of keys)
-      for (const it of wellness[k] ?? []) {
-        total++;
-        if (isDoneOn(it, date)) done++;
-      }
-    return { total, done, pct: total ? Math.round((done / total) * 100) : 0 };
-  };
-
-  // أهداف تلقائية: أسبوعية وشهرية محسوبة من سجل الإنجاز
-  const periodScore = (keys: WellnessListKey[], from: string) => {
-    const days = Math.max(1, Math.round((new Date(today + "T00:00:00").getTime() - new Date(from + "T00:00:00").getTime()) / 86400000) + 1);
-    let target = 0, done = 0;
-    for (const k of keys)
-      for (const it of wellness[k] ?? []) {
-        const f = it.freq ?? "daily";
-        const n = (it.doneDates ?? []).filter((d) => d >= from && d <= today).length;
-        const t = f === "daily" ? days : freqTarget(f) * Math.max(1, Math.ceil(days / 7));
-        target += t; done += Math.min(n, t);
-      }
-    return { done, target, pct: target ? Math.round((done / target) * 100) : 0 };
-  };
-  const wkFrom = weekStartOf(today);
-  const moFrom = today.slice(0, 8) + "01";
-  const autoGoals = [
-    { label: "تمارين الأسبوع", ...periodScore(["workouts"], wkFrom) },
-    { label: "قراءة وتطوير الشهر", ...periodScore(["selfDev"], moFrom) },
-    { label: "عناية الأسبوع", ...periodScore(["skinWeekly", "hairWeekly"], wkFrom) },
-    { label: "عبادات الشهر", ...periodScore(["worship"], moFrom) },
+  const score = lifeScore(wellness, LIFE_KEYS, date);
+  const listProps = { date, onToggle: toggleWellnessItem, onAdd: addWellnessItem, onRename: renameWellnessItem, onRemove: removeWellnessItem };
+  const groups = [
+    { title: "عنايتي", keys: CARE_KEYS, icon: Heart, tone: "bg-primary/10 text-primary" },
+    { title: "عباداتي", keys: ["worship"] as WellnessListKey[], icon: Moon, tone: "bg-secondary text-secondary-foreground" },
   ];
-
-  const tabs: { key: TabKey; label: string; icon: typeof Sparkles; keys: WellnessListKey[]; color: string; soft: string }[] = [
-    { key: "care", label: "عنايتي", icon: Sparkles, keys: ["skinCare", "hairCare", "skinWeekly", "hairWeekly", "vitamins"], color: "var(--primary)", soft: "bg-primary/10 text-primary" },
-    { key: "health", label: "صحتي", icon: Dumbbell, keys: ["workouts", "meals"], color: "var(--success)", soft: "bg-success/10 text-success" },
-    { key: "work", label: "إنجازي", icon: Laptop, keys: ["onlineWork", "worship", "selfDev"], color: "var(--info)", soft: "bg-info/10 text-info" },
-    { key: "soul", label: "نفسيتي", icon: HeartPulse, keys: ["concerns"], color: "var(--warning)", soft: "bg-warning/10 text-warning" },
-  ];
-
   return (
-    <AppShell title="العناية" subtitle="يومك وإنجازك ببساطة">
-      <Card className="flex items-center justify-between gap-2 p-2.5">
-        <button onClick={() => setDate(shiftDate(date, -1))} className="grid h-9 w-9 place-items-center rounded-full bg-muted" aria-label="اليوم السابق">
-          <ChevronRight className="h-4 w-4" />
-        </button>
-        <div className="text-center">
-          <p className="text-sm font-bold">{date === today ? "اليوم" : dayLabel(date)}</p>
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => e.target.value && setDate(e.target.value)}
-            className="mt-1 rounded-full border border-border bg-input/50 px-3 py-1 text-[11px] outline-none focus:border-primary"
-          />
-        </div>
-        <button
-          onClick={() => setDate(shiftDate(date, 1))}
-          disabled={date >= today}
-          className="grid h-9 w-9 place-items-center rounded-full bg-muted disabled:opacity-30"
-          aria-label="اليوم التالي"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
+    <AppShell title="عنايتي وعباداتي" subtitle="للشعر والبشرة وراحة الروح" showMonth={false}>
+      <Card className="flex items-center justify-between gap-2 p-3">
+        <button onClick={() => setDate(shiftDate(date, -1))} className="grid h-9 w-9 place-items-center rounded-full bg-muted" aria-label="اليوم السابق"><ChevronRight className="h-4 w-4" /></button>
+        <label className="text-center text-xs font-bold">{date === today ? "اليوم" : shortDay(date)}<input aria-label="تاريخ العناية" type="date" max={today} value={date} onChange={e => e.target.value && e.target.value <= today && setDate(e.target.value)} className="mt-1 block rounded-xl border border-border bg-card px-2 py-1 text-xs" /></label>
+        <button onClick={() => setDate(shiftDate(date, 1))} disabled={date >= today} className="grid h-9 w-9 place-items-center rounded-full bg-muted disabled:opacity-30" aria-label="اليوم التالي"><ChevronLeft className="h-4 w-4" /></button>
       </Card>
-
-      {/* قياسات اليوم — خانات صغيرة بسطر */}
-      <div className="mt-3 -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-        <MiniMetric icon={Droplets} label="ماء" value={day.water ?? 0} step={1} suffix="كوب" tone="info"
-          onChange={(v) => set({ water: v })} />
-        <MiniMetric icon={Flame} label="سعرات" value={day.calories ?? 0} step={50} suffix="سعرة" tone="accent"
-          onChange={(v) => set({ calories: v })} />
-        <MiniMetric icon={Weight} label="الوزن" value={day.weight ?? wellness.weightKg} step={0.5} suffix="كجم" tone="secondary"
-          onChange={(v) => set({ weight: v })} />
-        <MiniMetric icon={Moon} label="النوم" value={day.sleep ?? 0} step={0.5} suffix="ساعة" tone="primary"
-          onChange={(v) => set({ sleep: v })} />
-        <MiniMetric icon={Footprints} label="خطوات" value={day.steps ?? 0} step={500} suffix="خطوة" tone="success"
-          onChange={(v) => set({ steps: v })} />
-      </div>
-
-      <Card className="mt-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs text-muted-foreground">إنجاز {date === today ? "اليوم" : "هذا اليوم"}</p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">{dayScore.done} من {dayScore.total} مهمة</p>
-          </div>
-          <p className="text-2xl font-black text-primary">{dayScore.pct}%</p>
-        </div>
-        <div className="mt-3 flex items-end justify-between gap-1.5">
-          {last7.map((d) => (
-            <button key={d.date} onClick={() => setDate(d.date)} className="flex flex-1 flex-col items-center gap-1" aria-label={`إنجاز ${shortDay(d.date)} ${d.pct}%`}>
-              <div className="flex h-12 w-full items-end overflow-hidden rounded-lg bg-muted/70">
-                <div className="w-full gradient-primary transition-all" style={{ height: `${Math.max(5, d.pct)}%` }} />
-              </div>
-              <span className={`text-[9px] ${d.date === date ? "font-bold text-primary" : "text-muted-foreground"}`}>
-                {new Date(d.date + "T00:00:00").toLocaleDateString("ar-EG", { weekday: "narrow" })}
-              </span>
-            </button>
-          ))}
-        </div>
-      </Card>
-
-      <div className="mt-4 grid grid-cols-4 gap-2">
-        {tabs.map((t) => {
-          const s = listScore(t.keys);
-          const wk = periodScore(t.keys, wkFrom);
-          const mo = periodScore(t.keys, moFrom);
-          const active = tab === t.key;
-          const Icon = t.icon;
-          return (
-            <button
-              key={t.key}
-              onClick={() => setTab(t.key)}
-              className={`flex flex-col items-center rounded-2xl border p-2 transition ${active ? "border-primary/40 bg-primary/10" : "border-border/70 bg-card"}`}
-            >
-              <span className="flex w-full items-center justify-between text-[8px] font-bold text-muted-foreground">
-                <span title="إنجاز الأسبوع">أ {wk.pct}%</span>
-                <span title="إنجاز الشهر">ش {mo.pct}%</span>
-              </span>
-              <span className="mt-2 grid h-10 w-10 place-items-center rounded-full" style={{ background: `conic-gradient(${t.color} ${s.pct * 3.6}deg, var(--muted) 0deg)` }}>
-                <span className={`grid h-8 w-8 place-items-center rounded-xl ${t.soft}`}>
-                  <Icon className="h-4 w-4" strokeWidth={1.8} />
-                </span>
-              </span>
-              <span className="mt-1.5 text-[11px] font-bold">{t.label}</span>
-              <span className="text-[9px] text-muted-foreground">{s.total ? `${s.done}/${s.total}` : "—"}</span>
-            </button>
-          );
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        {groups.map(g => {
+          const items = g.keys.flatMap(k => wellness[k] ?? []);
+          const day = lifeScore(wellness, g.keys, date);
+          const week = periodProgress(items, startOfWeek(date), date);
+          const month = periodProgress(items, date.slice(0, 8) + "01", date);
+          return <Card key={g.title} className="relative p-4">
+            <span className="absolute left-3 top-3 text-xs font-bold text-primary">{day.pct}%</span>
+            <span className={`grid h-11 w-11 place-items-center rounded-2xl ${g.tone}`}><g.icon className="h-5 w-5" /></span>
+            <h2 className="mt-3 text-sm font-bold">{g.title}</h2>
+            <p className="mt-1 text-[11px] text-muted-foreground">{day.done} من {day.total} مكتمل</p>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{ width: `${day.pct}%` }} /></div>
+            <p className="mt-3 text-[10px] text-muted-foreground">الأسبوع {week.pct}% · الشهر {month.pct}%</p>
+          </Card>;
         })}
       </div>
-      <p className="mt-2 text-center text-[9px] text-muted-foreground">أ: الأسبوع · ش: الشهر</p>
-
-      <details className="mt-3 rounded-2xl border border-border/70 bg-card px-3 py-2.5">
-        <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">تفاصيل الأهداف الأسبوعية والشهرية</summary>
-        <div className="mt-3 space-y-3">
-          {autoGoals.map((g) => (
-            <div key={g.label}>
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="font-semibold">{g.label}</span>
-                <span className="font-bold text-primary">{g.pct}%</span>
-              </div>
-              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
-                <div className="h-full rounded-full gradient-primary" style={{ width: `${g.pct}%` }} />
-              </div>
-              <p className="mt-1 text-[9px] text-muted-foreground">{g.done} من {g.target}</p>
-            </div>
-          ))}
-        </div>
+      <p className="mt-3 text-center text-xs text-muted-foreground">{score.done === score.total && score.total > 0 ? "أكملتِ روتينك، أحسنتِ!" : "خطوة صغيرة كل يوم أفضل من الضغط على نفسك."}</p>
+      <SectionTitle>روتيني اليومي</SectionTitle>
+      <ChecklistSection compact title="البشرة والترطيب" icon={Smile} listKey="skinCare" items={wellness.skinCare ?? []} {...listProps} />
+      <ChecklistSection compact title="الشعر" icon={Sparkles} listKey="hairCare" items={wellness.hairCare ?? []} {...listProps} />
+      <ChecklistSection compact title="الاستحمام وترطيب الجسم" icon={Droplets} listKey="habits" items={wellness.habits ?? []} {...listProps} />
+      <details className="mt-4 rounded-[22px] border border-border bg-card p-4">
+        <summary className="cursor-pointer text-sm font-bold">الماسكات والعناية الأسبوعية</summary>
+        <p className="mt-2 text-xs leading-6 text-muted-foreground">حددي التكرار المناسب لكِ من التحرير، وسجلي كل جلسة بتاريخها.</p>
+        <ChecklistSection compact title="ماسكات البشرة" icon={Smile} listKey="skinWeekly" items={wellness.skinWeekly ?? []} weekly onSetFreq={setWellnessItemFreq} onLog={logWellnessSession} onUndo={undoWellnessSession} {...listProps} />
+        <ChecklistSection compact title="ماسكات وغسل الشعر" icon={Sparkles} listKey="hairWeekly" items={wellness.hairWeekly ?? []} weekly onSetFreq={setWellnessItemFreq} onLog={logWellnessSession} onUndo={undoWellnessSession} {...listProps} />
       </details>
-
-      <div className="mt-4 space-y-1">
-        {tab === "care" && (
-          <>
-            <SectionTitle>العناية اليومية</SectionTitle>
-            <div className="grid grid-cols-2 items-start gap-3">
-              <ChecklistSection compact title="للبشرة" icon={Smile} listKey="skinCare" items={wellness.skinCare ?? []} {...listProps} />
-              <ChecklistSection compact title="للشعر" icon={Sparkles} listKey="hairCare" items={wellness.hairCare ?? []} {...listProps} />
-            </div>
-
-            <SectionTitle>العناية الأسبوعية · الاثنين والخميس</SectionTitle>
-            <div className="grid grid-cols-2 items-start gap-3">
-              <ChecklistSection compact title="للبشرة" icon={Smile} listKey="skinWeekly" items={wellness.skinWeekly ?? []} weekly
-                onSetFreq={setWellnessItemFreq} onLog={logWellnessSession} onUndo={undoWellnessSession} {...listProps} />
-              <ChecklistSection compact title="للشعر" icon={Sparkles} listKey="hairWeekly" items={wellness.hairWeekly ?? []} weekly
-                onSetFreq={setWellnessItemFreq} onLog={logWellnessSession} onUndo={undoWellnessSession} {...listProps} />
-            </div>
-
-            <ChecklistSection compact title="فيتاميناتي" icon={Pill} listKey="vitamins" items={wellness.vitamins ?? []}
-              weekly showDates onSetFreq={setWellnessItemFreq} onLog={logWellnessSession} onUndo={undoWellnessSession} {...listProps} />
-          </>
-        )}
-
-        {tab === "health" && (
-          <>
-            <SectionTitle>نظامي الصحي</SectionTitle>
-            <div className="grid grid-cols-2 items-start gap-3">
-              <ChecklistSection compact title="التمارين" icon={Dumbbell} listKey="workouts" items={wellness.workouts ?? []} {...listProps} />
-              <ChecklistSection compact title="الغذاء" icon={Flame} listKey="meals" items={wellness.meals ?? []} {...listProps} />
-            </div>
-          </>
-        )}
-
-        {tab === "work" && (
-          <>
-            <div className="grid grid-cols-2 items-start gap-3 pt-3">
-              <ChecklistSection compact title="أفق للخدمات" icon={Laptop} listKey="onlineWork" items={wellness.onlineWork ?? []} {...listProps} />
-              <ChecklistSection compact title="العبادات" icon={HeartPulse} listKey="worship" items={wellness.worship ?? []} {...listProps} />
-            </div>
-            <ChecklistSection compact title="تطوير الذات" icon={Award} listKey="selfDev" items={wellness.selfDev ?? []} {...listProps} />
-          </>
-        )}
-
-        {tab === "soul" && (
-          <>
-            <JournalSection entries={wellness.journal ?? []} onSave={saveJournalEntry} onRemove={removeJournalEntry} />
-            <ChecklistSection compact title="مشاكل أريد حلها" icon={HeartPulse} listKey="concerns" items={wellness.concerns ?? []} {...listProps} />
-          </>
-        )}
-      </div>
-
+      <SectionTitle>عباداتي · ثبات بهدوء</SectionTitle>
+      <p className="text-xs leading-6 text-muted-foreground">اربطي الأذكار بوقت الصلاة، واختاري وردًا يسيرًا تستطيعين الاستمرار عليه. العلامة لتسجيل إنجازك فقط.</p>
+      <ChecklistSection compact title="ورد اليوم" icon={Moon} listKey="worship" items={wellness.worship ?? []} {...listProps} />
+      <details className="mt-4 rounded-2xl bg-muted/40 p-4"><summary className="cursor-pointer text-xs font-bold">تقدمي خلال آخر ٧ أيام</summary><div className="mt-3 space-y-2">{Array.from({ length: 7 }, (_, i) => shiftDay(today, i - 6)).map(d => <div key={d} className="flex justify-between text-xs"><span>{shortDay(d)}</span><span className="font-bold text-primary">{lifeScore(wellness, LIFE_KEYS, d).pct}%</span></div>)}</div></details>
     </AppShell>
-  );
-}
-
-const toneClass: Record<string, string> = {
-  info: "bg-info/15 text-info",
-  accent: "bg-accent/20 text-accent-foreground",
-  secondary: "bg-secondary/20 text-secondary-foreground",
-  primary: "bg-primary/15 text-primary",
-  success: "bg-success/15 text-success",
-};
-
-function MiniMetric({
-  icon: Icon, label, value, suffix, step, tone, onChange,
-}: {
-  icon: typeof Droplets; label: string; value: number; suffix: string; step: number; tone: string;
-  onChange: (v: number) => void;
-}) {
-  return (
-    <div className="min-w-[88px] flex-1 rounded-2xl border border-border/60 bg-card p-2 text-center shadow-soft">
-      <div className={`mx-auto grid h-7 w-7 place-items-center rounded-lg ${toneClass[tone]}`}>
-        <Icon className="h-3.5 w-3.5" strokeWidth={1.8} />
-      </div>
-      <p className="mt-1 text-[10px] text-muted-foreground">{label}</p>
-      <p className="text-sm font-black leading-tight">{value}</p>
-      <p className="text-[9px] text-muted-foreground">{suffix}</p>
-      <div className="mt-1.5 flex gap-1">
-        <button onClick={() => onChange(Math.max(0, +(value - step).toFixed(1)))} className="grid h-6 flex-1 place-items-center rounded-full bg-muted">
-          <Minus className="h-3 w-3" />
-        </button>
-        <button onClick={() => onChange(+(value + step).toFixed(1))} className="grid h-6 flex-1 place-items-center rounded-full gradient-primary text-primary-foreground">
-          <Plus className="h-3 w-3" />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function JournalSection({
-  entries, onSave, onRemove,
-}: {
-  entries: JournalEntry[];
-  onSave: (e: Omit<JournalEntry, "id">) => void;
-  onRemove: (id: string) => void;
-}) {
-  const today = todayStr();
-  const [date, setDate] = useState(today);
-  const current = entries.find((e) => e.date === date);
-  const [mood, setMood] = useState<JournalEntry["mood"]>(current?.mood ?? "good");
-  const [happy, setHappy] = useState(current?.happy ?? "");
-  const [sad, setSad] = useState(current?.sad ?? "");
-  const [showAll, setShowAll] = useState(false);
-
-  const pickDate = (d: string) => {
-    const e = entries.find((x) => x.date === d);
-    setDate(d);
-    setMood(e?.mood ?? "good");
-    setHappy(e?.happy ?? "");
-    setSad(e?.sad ?? "");
-  };
-
-  const save = () => {
-    if (!happy.trim() && !sad.trim()) return;
-    onSave({ date, mood, happy: happy.trim(), sad: sad.trim() });
-  };
-
-  const visible = showAll ? entries : entries.slice(0, 3);
-
-  return (
-    <>
-      <SectionTitle>ما فرحني وما أحزنني</SectionTitle>
-      <Card className="space-y-2 p-3">
-        <input
-          type="date"
-          value={date}
-          max={today}
-          onChange={(e) => pickDate(e.target.value)}
-          className="w-full rounded-full border border-border bg-input/50 px-3 py-1.5 text-xs outline-none focus:border-primary"
-        />
-        <input
-          value={happy}
-          onChange={(e) => setHappy(e.target.value)}
-          placeholder="سبب فرحي..."
-          className="w-full rounded-full border border-border bg-input/50 px-3 py-1.5 text-xs outline-none focus:border-success"
-        />
-        <input
-          value={sad}
-          onChange={(e) => setSad(e.target.value)}
-          placeholder="سبب حزني..."
-          className="w-full rounded-full border border-border bg-input/50 px-3 py-1.5 text-xs outline-none focus:border-destructive"
-        />
-        <button
-          onClick={save}
-          className="w-full rounded-full gradient-primary py-2 text-xs font-bold text-primary-foreground shadow-soft"
-        >
-          {current ? "تحديث" : "حفظ"}
-        </button>
-
-        {entries.length > 0 && (
-          <div className="space-y-1.5 pt-1">
-            {visible.map((e) => (
-              <div key={e.id} className="flex items-start justify-between gap-2 rounded-xl bg-muted/40 px-2.5 py-1.5">
-                <div className="min-w-0">
-                  <p className="text-[10px] font-bold text-muted-foreground">{shortDay(e.date)}</p>
-                  {e.happy && <p className="truncate text-[11px] text-success">فرح: {e.happy}</p>}
-                  {e.sad && <p className="truncate text-[11px] text-destructive">حزن: {e.sad}</p>}
-                </div>
-                <div className="flex shrink-0 items-center gap-1">
-                  <button onClick={() => pickDate(e.date)} className="text-muted-foreground hover:text-primary" aria-label="فتح">
-                    <Pencil className="h-3 w-3" />
-                  </button>
-                  <button onClick={() => onRemove(e.id)} className="text-muted-foreground hover:text-destructive" aria-label="حذف">
-                    <Trash2 className="h-3 w-3" />
-                  </button>
-                </div>
-              </div>
-            ))}
-            {entries.length > 3 && (
-              <button onClick={() => setShowAll((v) => !v)} className="w-full rounded-full bg-muted py-1.5 text-[11px] font-semibold">
-                {showAll ? "إخفاء" : `عرض الكل (${entries.length})`}
-              </button>
-            )}
-          </div>
-        )}
-      </Card>
-    </>
   );
 }
 
@@ -487,7 +126,7 @@ function ChecklistSection({
             className={`grid h-8 w-8 place-items-center rounded-xl text-xs font-medium transition ${
               editMode ? "gradient-primary text-primary-foreground" : "bg-muted text-muted-foreground"
             }`}
-            aria-label="تحرير"
+            aria-label={`تحرير ${title}`}
           >
             {editMode ? <Check className="h-4 w-4" /> : <Pencil className="h-3.5 w-3.5" />}
           </button>
@@ -515,6 +154,8 @@ function ChecklistSection({
               <button
                 onClick={() => !editMode && onToggle(listKey, i.id, date)}
                 disabled={editMode}
+                aria-label={`${doneNow ? "إلغاء إنجاز" : "إنجاز"} ${i.label}`}
+                aria-pressed={doneNow}
                 className={`grid shrink-0 place-items-center rounded-full border-2 transition ${compact ? "h-5 w-5 text-[10px]" : "h-6 w-6"} ${
                   doneNow ? "border-success bg-success text-success-foreground" : "border-border"
                 }`}
@@ -571,12 +212,13 @@ function ChecklistSection({
                     <button
                       onClick={() => onUndo(listKey, i.id, date)}
                       className="grid h-7 w-7 place-items-center rounded-full bg-muted text-muted-foreground"
-                      aria-label="تراجع عن جلسة"
+                      aria-label={`تراجع عن جلسة ${i.label}`}
                     >
                       <Minus className="h-3.5 w-3.5" />
                     </button>
                   )}
                   <button
+                    aria-label={`تسجيل جلسة ${i.label}`}
                     onClick={() => onLog(listKey, i.id, date)}
                     className="flex h-7 items-center gap-1 rounded-full gradient-primary px-2.5 text-[10px] font-bold text-primary-foreground"
                   >

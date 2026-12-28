@@ -151,6 +151,9 @@ export type SavingsGoal = {
   target: number;
   current: number;
   notes?: string;
+  startMonth?: string;
+  durationMonths?: number;
+  deposits?: { id: string; date: string; amount: number }[];
 };
 
 export type PlanSpendLog = {
@@ -503,7 +506,10 @@ const defaultWellness: WellnessState = {
     { id: "wp3", label: "أذكار الصباح والمساء 🤲", done: false, freq: "daily", doneDates: [] },
     { id: "wp4", label: "قيام / نافلة 🌙", done: false, freq: "daily", doneDates: [] },
   ],
-  habits: [],
+  habits: [
+    { id: "bath1", label: "الاستحمام حسب الحاجة", done: false, freq: "daily", doneDates: [] },
+    { id: "body1", label: "ترطيب الجسم", done: false, freq: "daily", doneDates: [] },
+  ],
 
   selfDev: [
     { id: "sd1", label: "قراءة كتاب تطويري", done: false },
@@ -751,7 +757,7 @@ function loadState(): State {
       return {
         currentMonth: key,
         months: synced,
-        wellness: { ...defaultWellness, ...(parsed.wellness ?? {}) },
+        wellness: { ...defaultWellness, ...(parsed.wellness ?? {}), habits: parsed.wellness?.habits?.length ? parsed.wellness.habits : defaultWellness.habits },
         theme: parsed.theme ?? "light",
         budgetSplit: parsed.budgetSplit ?? { needs: 50, wants: 30, savings: 20 },
         savings: parsed.savings ?? [],
@@ -778,7 +784,7 @@ function loadState(): State {
       return {
         currentMonth: key,
         months: { [key]: migrated },
-        wellness: { ...defaultWellness, ...(p.wellness ?? {}) },
+        wellness: { ...defaultWellness, ...(p.wellness ?? {}), habits: p.wellness?.habits?.length ? p.wellness.habits : defaultWellness.habits },
         theme: p.theme ?? "light",
         budgetSplit: p.budgetSplit ?? { needs: 50, wants: 30, savings: 20 },
         savings: p.savings ?? [],

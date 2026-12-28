@@ -1,7 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
-import { AlertCircle, ArrowLeft, CalendarClock, CalendarX2, Check, Gift, Heart, PiggyBank, Sparkles, Wallet } from "lucide-react";
+import { AlertCircle, ArrowLeft, CalendarClock, CalendarX2, Check, Gift, Heart, PiggyBank, Sparkles, Wallet, Palette } from "lucide-react";
+import { SavingsHomeCard } from "@/components/SavingsJourney";
+import { LIFE_KEYS, lifeScore, periodProgress } from "@/lib/life-progress";
+import { completedLessonIds, designLessons } from "@/lib/design-lessons";
 import { AppShell, Card, SectionTitle } from "@/components/AppShell";
 import { formatSAR, freqTarget, isDoneToday, monthLabel, useStore, type WellnessItem } from "@/lib/store";
 
@@ -105,10 +108,9 @@ function Dashboard() {
 
   // 🌸 التزام العناية: اليوم + تقييم آخر 3 شهور
   const care = useMemo(() => {
-    const lists = Object.values(wellness).filter(Array.isArray) as WellnessItem[][];
-    const items = lists.flat().filter((i) => i && typeof i.label === "string");
+    const items = LIFE_KEYS.flatMap(key => wellness[key] ?? []);
     const todayTotal = items.length;
-    const todayDone = items.filter(isDoneToday).length;
+    const todayDone = lifeScore(wellness, LIFE_KEYS, new Date().toISOString().slice(0, 10)).done;
     const todayPct = todayTotal > 0 ? Math.round((todayDone / todayTotal) * 100) : 0;
 
     const now = new Date();
@@ -117,15 +119,8 @@ function Dashboard() {
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
       const daysInMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
       const elapsedDays = back === 0 ? now.getDate() : daysInMonth;
-      let expected = 0;
-      let actual = 0;
-      for (const i of items) {
-        const freq = i.freq ?? "daily";
-        const weeks = Math.max(1, Math.ceil(elapsedDays / 7));
-        expected += freq === "daily" ? elapsedDays : freqTarget(freq) * weeks;
-        actual += (i.doneDates ?? []).filter((x) => x.startsWith(key)).length;
-      }
-      const pct = expected > 0 ? Math.min(100, Math.round((actual / expected) * 100)) : 0;
+      const to = `${key}-${String(elapsedDays).padStart(2, "0")}`;
+      const { pct } = periodProgress(items, `${key}-01`, to);
       return { key, label: monthLabel(key), pct };
     });
 
@@ -186,6 +181,8 @@ function Dashboard() {
         </div>
       </div>
 
+      <SavingsHomeCard />
+
       <SectionTitle>دخلي هذا الشهر</SectionTitle>
       <Card className="divide-y divide-border/60 p-0 px-4">
         {incomeSources.map((s) => {
@@ -219,7 +216,7 @@ function Dashboard() {
         </div>
       </Card>
 
-      <SectionTitle>عنايتي</SectionTitle>
+      <SectionTitle>عنايتي وعباداتي</SectionTitle>
       <Link to="/wellness" className="glass block rounded-[22px] p-4 transition hover:border-primary/30">
         <div className="flex items-center gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
@@ -247,6 +244,12 @@ function Dashboard() {
         </div>
       </Link>
 
+
+      <Link to="/learning" className="glass mt-4 flex items-center gap-3 rounded-[22px] p-4">
+        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-secondary text-secondary-foreground"><Palette className="h-7 w-7" strokeWidth={1.6} /></span>
+        <div className="min-w-0 flex-1"><h2 className="text-sm font-bold">تعلّم الجرافيك والتصميم</h2><p className="mt-1 text-xs text-muted-foreground">دروس قصيرة وتطبيقات · البداية مع Canva</p><p className="mt-2 text-[11px] font-bold text-primary">{completedLessonIds(wellness.achievements ?? []).size} من {designLessons.length} درس مكتمل</p></div>
+        <ArrowLeft className="h-4 w-4 shrink-0 text-muted-foreground" />
+      </Link>
 
       {doneInstallments.length > 0 && (
         <Card className="mt-4 border-success/20 bg-success/5">
