@@ -14,7 +14,61 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      account_data: {
+        Row: {
+          data: NonNullable<Json>
+          revision: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          data: NonNullable<Json>
+          revision?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          data?: NonNullable<Json>
+          revision?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_data_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_data: string | null
+          created_at: string
+          display_name: string
+          id: string
+          preferences: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_data?: string | null
+          created_at?: string
+          display_name?: string
+          id: string
+          preferences?: NonNullable<Json>
+        }
+        Update: {
+          avatar_data?: string | null
+          created_at?: string
+          display_name?: string
+          id?: string
+          preferences?: NonNullable<Json>
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

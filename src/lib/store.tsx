@@ -312,6 +312,7 @@ type State = {
 
 
 type Ctx = MonthData & {
+  serializeState: () => string;
   currentMonth: string;
   months: Record<string, MonthData>;
   monthKeys: string[];
@@ -938,6 +939,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       paymentDueDate: paymentDueDateOf(state.currentMonth),
       isLate: daysLate > 0 && unpaidCommitments.length > 0,
       daysLate,
+      serializeState: () => JSON.stringify(state),
       wellness: state.wellness,
       theme: state.theme,
       budgetSplit: state.budgetSplit,

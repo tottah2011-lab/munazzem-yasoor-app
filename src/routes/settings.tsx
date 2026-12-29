@@ -125,7 +125,7 @@ function SettingsPage() {
       </div>
 
       <p className="mt-8 text-center text-xs text-muted-foreground">
-        البيانات محفوظة محليًا على جهازك. جاهزة للربط مع Firebase لاحقًا.
+        بيانات الاستخدام محفوظة على جهازك. من «حسابي» يمكنكِ حفظ نسخة خاصة في Lovable Cloud.
       </p>
     </AppShell>
   );

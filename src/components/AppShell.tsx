@@ -1,6 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Home, Wallet, Heart, Moon, Sun, Settings, Target, Palette } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { monthLabel, useStore } from "@/lib/store";
 
 const nav = [
@@ -22,6 +23,9 @@ export function AppShell({
   children: ReactNode;
   showMonth?: boolean;
 }) {
+  const [signedIn, setSignedIn] = useState(false);
+  const locationKey = useRouterState({ select: s => s.location.href });
+  useEffect(() => { let live = true; supabase.auth.getUser().then(({ data }) => { if(live) setSignedIn(!!data.user); }); return () => { live = false; }; }, [locationKey]);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { theme, toggleTheme, currentMonth, goPrevMonth, goNextMonth } = useStore();
 
@@ -34,6 +38,7 @@ export function AppShell({
             {subtitle && <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{subtitle}</p>}
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
+            <Link to={signedIn ? "/account" : "/auth"} className="rounded-xl border border-border/60 bg-card px-2 py-2 text-[10px] font-bold">{signedIn ? "حسابي" : "دخول"}</Link>
             <Link
               to="/settings"
               className="grid h-9 w-9 place-items-center rounded-xl border border-border/60 bg-card text-muted-foreground transition hover:text-foreground"
